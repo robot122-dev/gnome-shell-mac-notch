@@ -1,45 +1,44 @@
-Commit: 00890879349864300912254a2a13794fd95d745d
+Commit: 6964253c0d8ff78cb33302b6a609dbddbd3c8954
 Scenario: notification
-What changed: This is a real fix attempt, not pure diagnostics (though
-debug logging is still in place). Across three straight rounds
-(aa75416, 6a8dd34, 34e47dc), execution consistently stopped at the exact
-same statement inside `onNotificationAdded()` —
-`notification.connect('destroy', ...)` — with no exception reaching a
-try/catch wrapped around the whole method body, and no log line firing
-after it either. Rather than theorize further about why that call
-behaves this way, scoped the try/catch tightly around just that one
-call + its bookkeeping (`this._notificationDestroyIds.set(...)`), so a
-problem there gets logged but can no longer prevent the rest of the
-method — pushing to the queue and calling `_showNextNotification()` —
-from running. Destroy-tracking is a defensive nice-to-have (notice if a
-source withdraws a notification mid-queue); actually showing the
-notification is the real feature, and it must not depend on that
-succeeding.
+What changed: Diagnostic-only, but a different kind of diagnostic this
+time. Four straight rounds (aa75416, 6a8dd34, 34e47dc, 0089087) all
+showed the exact same cutoff point inside `onNotificationAdded()` — not
+moving even one statement regardless of how the code there was
+restructured. That the cutoff point itself never moved despite real
+code changes is suspicious: it raises the possibility that the issue
+isn't in the traced statements' logic at all, but in whether
+`console.log()`'s output is actually reaching journald from this
+specific nested call stack (GObject 'notification-added' signal →
+mirror's manual listener loop → this method) — as opposed to execution
+genuinely halting there.
+
+Added `debugFileLog(msg)` — writes synchronously to
+`$TMPDIR/dynamic-notch-debug.log` (NOT via console.log/journald at
+all, via `GLib.file_get_contents`/`file_set_contents` directly) at the
+same points in `onNotificationAdded()` that already have a
+`console.log`. This is a second, independent channel: if it shows MORE
+lines than the journal does for the exact same test run, that proves
+logging itself is the artifact; if it cuts off at the exact same point,
+that proves execution really does stop there.
 
 What to check:
-1. Reload the extension (disable/enable — no Shell restart needed).
-2. `journalctl --user -f -o cat | grep -i 'dynamic-notch DEBUG'` (or
-   capture afterward).
+1. Reload the extension (disable/enable).
+2. Before testing, note/clear the file if you want a clean run:
+   `cat /tmp/dynamic-notch-debug.log 2>/dev/null` (or your actual
+   $TMPDIR if different — print `echo $TMPDIR` to confirm the path
+   first since it may not be `/tmp`).
 3. With the mouse away from the pill, run
-   `notify-send "Isolated fix test" "body"` once.
-4. Does the pill now visibly expand into the notification card within a
-   few seconds? (This is the actual thing we're trying to fix.)
-5. Send a quick burst of 2-3 `notify-send` calls — do they show one at a
-   time (~6s each) in order?
-6. Transcribe the `dynamic-notch DEBUG: ...` lines into Notes either
-   way — if the fix works, we should finally see "destroy-tracking
-   connect() succeeded" OR the "threw (continuing without it)" line,
-   immediately followed by "queue pushed, ...", "calling
-   _showNextNotification()", and then the earlier-confirmed
-   `_showNextNotification`/`setState`/`_menu.open()` log chain all the
-   way through.
-7. `journalctl --user -b | grep -i dynamic-notch` otherwise clean
-   (no unrelated JS ERROR/WARNING).
+   `notify-send "File channel test" "body"` once.
+4. Paste the FULL contents of that debug file into Notes, in full —
+   every line, however many there are.
+5. Also paste the `journalctl --user -b | grep -i 'dynamic-notch DEBUG'`
+   output from the exact same test run, for direct side-by-side
+   comparison.
+6. Say explicitly in Notes: did the file have MORE lines than the
+   journal, the SAME number (cutting off at the same point), or
+   something else entirely (e.g. the file wasn't created at all, which
+   would itself be a different finding — a permissions/path issue
+   worth naming).
 
-If the pill now shows notifications correctly, mark Verdict PASS for
-this scenario (first real PASS on the notification path) and note
-whether the "connect() threw" or "connect() succeeded" branch is the
-one that actually fired — that tells us whether to keep investigating
-the exact cause or just leave this defensive scoping as the permanent
-fix. If it still doesn't show, FAIL with whatever new log line appears
-(or doesn't).
+Mark Verdict FAIL again (still diagnostic) and put both full captures
+in Notes side by side.
