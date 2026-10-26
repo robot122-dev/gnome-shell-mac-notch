@@ -32,9 +32,28 @@ export default class DynamicNotchExtension extends Extension {
             console.error(`dynamic-notch DEBUG: enable() threw past _syncMedia/_syncNotifications: ${e}\n${e.stack}`);
         }
         console.log('dynamic-notch DEBUG: enable() end');
+
+        // TEMPORARY diagnostic: dump globalThis.__dnDebug (populated by
+        // lib/notch.js's dnMark()) from a call site already proven
+        // reliable every round (this file's own console.log calls always
+        // show up in journalctl) -- so if the array actually grew, this
+        // repeated dump gives it many chances to show up even if logging
+        // is intermittently unreliable in general. Settles whether the
+        // notification-handling code genuinely halts or whether only its
+        // own inline logging at that exact spot is the unreliable part.
+        this._debugDumpId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
+            const arr = globalThis.__dnDebug ?? [];
+            console.log(`dynamic-notch DEBUG: dnDebug dump (len=${arr.length}): ${arr.join(' || ')}`);
+            return GLib.SOURCE_CONTINUE;
+        });
     }
 
     disable() {
+        if (this._debugDumpId) {
+            GLib.source_remove(this._debugDumpId);
+            this._debugDumpId = null;
+        }
+
         for (const id of this._settingsChangedIds)
             this._settings.disconnect(id);
         this._settingsChangedIds = null;
