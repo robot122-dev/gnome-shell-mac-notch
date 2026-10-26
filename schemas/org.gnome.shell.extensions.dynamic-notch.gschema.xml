@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.dynamic-notch" path="/org/gnome/shell/extensions/dynamic-notch/">
+    <key type="b" name="media-enabled">
+      <default>true</default>
+      <summary>Enable media pill</summary>
+      <description>Show the media controls in the notch pill.</description>
+    </key>
+    <key type="b" name="hud-enabled">
+      <default>true</default>
+      <summary>Enable HUD pill</summary>
+      <description>Show volume and brightness HUD in the notch pill.</description>
+    </key>
+    <key type="b" name="notifications-enabled">
+      <default>true</default>
+      <summary>Enable notification pill</summary>
+      <description>Show notifications in the notch pill.</description>
+    </key>
+    <key type="b" name="suppress-banners">
+      <default>false</default>
+      <summary>Suppress default banners</summary>
+      <description>Hide the stock GNOME notification banners while the pill is active.</description>
+    </key>
+  </schema>
+</schemalist>

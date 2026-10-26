@@ -1,0 +1,12 @@
+.dynamic-notch-pill {
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 0 0 14px 14px;
+    background-color: rgba(0, 0, 0, 0.92);
+    color: #ffffff;
+    transition: width 200ms ease-out;
+}
+
+.dynamic-notch-pill.expanded {
+    padding: 0 24px;
+}
