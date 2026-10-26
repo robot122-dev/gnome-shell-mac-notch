@@ -6,6 +6,7 @@ import {NotificationMirror} from './lib/notificationMirror.js';
 
 export default class DynamicNotchExtension extends Extension {
     enable() {
+        console.log('dynamic-notch DEBUG: enable() start');
         const settings = this.getSettings();
         this._settings = settings;
         this._notch = new Notch(settings);
@@ -22,8 +23,13 @@ export default class DynamicNotchExtension extends Extension {
                 this._notificationMirror?.setSuppressBanners(settings.get_boolean('suppress-banners'))),
         ];
 
-        this._syncMedia();
-        this._syncNotifications();
+        try {
+            this._syncMedia();
+            this._syncNotifications();
+        } catch (e) {
+            console.error(`dynamic-notch DEBUG: enable() threw past _syncMedia/_syncNotifications: ${e}\n${e.stack}`);
+        }
+        console.log('dynamic-notch DEBUG: enable() end');
     }
 
     disable() {
@@ -70,6 +76,7 @@ export default class DynamicNotchExtension extends Extension {
 
     _syncNotifications() {
         const enabled = this._settings.get_boolean('notifications-enabled');
+        console.log(`dynamic-notch DEBUG: _syncNotifications, enabled=${enabled}, hasMirror=${!!this._notificationMirror}`);
         if (enabled && !this._notificationMirror)
             this._createNotifications();
         else if (!enabled && this._notificationMirror)
@@ -77,6 +84,7 @@ export default class DynamicNotchExtension extends Extension {
     }
 
     _createNotifications() {
+        console.log('dynamic-notch DEBUG: _createNotifications start');
         this._notificationMirror = new NotificationMirror(this._settings.get_boolean('suppress-banners'));
         this._notificationAddedId = this._notificationMirror.connect('notification-added',
             (mirror, notification) => this._notch.onNotificationAdded(notification));
