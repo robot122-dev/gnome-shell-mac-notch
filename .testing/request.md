@@ -1,43 +1,47 @@
-Commit: 445406099347eea8d1630cdf33ec312d223340a4
+Commit: e42ac69159f1790542bf061412ee8cfae5ec041f
 Scenario: notification
-What changed: Real fix attempt, based on the most decisive finding yet
-(6964253): execution genuinely halts synchronously right after
-`onNotificationAdded()`'s entry log, confirmed via an independent
-file-based side channel (not a console.log/journald artifact, not a
-thrown exception — five straight rounds of restructuring the code there
-never moved the cutoff). That points at something about the specific
-nested call stack this method runs on (a notification Source's own
-'notification-added' GObject signal → `NotificationMirror`'s manual
-listener loop → this method), not the method's own logic.
+What changed: Based directly on your 4454060 finding — the idle_add
+deferral placed *inside* `onNotificationAdded()` never even got called,
+because the method's synchronous body halts right after its first
+statement (before reaching the idle_add scheduling call itself). So the
+deferral needed to happen one level up, at the point where the method
+is *invoked*, not inside it.
 
-`onNotificationAdded()` now does only the entry log synchronously, then
-wraps all the real work (destroy-tracking connect, queueing, and
-`_showNextNotification()`) in `GLib.idle_add(GLib.PRIORITY_DEFAULT, () =>
-{...})` — deferring it to the next GLib main-loop iteration, which runs
-on a fresh call stack outside whatever was happening in the original
-one. This sidesteps the problem rather than trying to out-guess its
-cause further.
+- `extension.js`'s `'notification-added'` listener (in
+  `_createNotifications()`) now does `GLib.idle_add(GLib.PRIORITY_DEFAULT,
+  () => { this._notch.onNotificationAdded(notification); return
+  GLib.SOURCE_REMOVE; })` instead of calling
+  `this._notch.onNotificationAdded(notification)` directly. Added
+  "scheduling idle_add for onNotificationAdded" (fires synchronously,
+  inside the original signal chain) and "idle_add callback running,
+  calling onNotificationAdded" (fires on the next main-loop iteration,
+  fresh call stack) debug logs around this.
+- `lib/notch.js`'s `onNotificationAdded()` is back to a plain
+  synchronous method (previous round's internal idle_add wrapping
+  reverted — it was deferring the wrong thing).
 
 What to check:
 1. Reload the extension (disable/enable).
 2. `journalctl --user -f -o cat | grep -i 'dynamic-notch DEBUG'` (or
    capture afterward).
 3. With the mouse away from the pill, run
-   `notify-send "Idle-add fix test" "body"` once.
-4. **Does the pill now visibly expand into the notification card** within
-   a second or two (idle_add callbacks run essentially immediately, on
-   the next loop iteration — this is not a long delay)?
-5. Send a quick burst of 2-3 `notify-send` calls — do they show one at a
+   `notify-send "Caller-side defer test" "body"` once.
+4. **Does the pill now visibly expand into the notification card**
+   within a second or two?
+5. If yes, send a quick burst of 2-3 `notify-send` calls — one at a
    time (~6s each) in order?
-6. Transcribe the `dynamic-notch DEBUG: ...` lines into Notes — this
-   should finally show "deferred work running, title=..." immediately
-   after the entry log, followed by the previously-confirmed
-   `_showNextNotification`/`setState`/`_menu.open()` chain all the way
-   through.
+6. Transcribe the `dynamic-notch DEBUG: ...` lines into Notes. Expect
+   to finally see "scheduling idle_add..." immediately after the
+   existing chain, THEN "idle_add callback running..." (possibly with
+   other mainloop activity logged in between, that's fine), THEN
+   `Notch.onNotificationAdded`'s own entry log and everything after it
+   (`queue pushed`, `_showNextNotification`, `setState`, `_menu.open()`)
+   finally completing all the way through.
 7. `journalctl --user -b | grep -i dynamic-notch` otherwise clean.
 
 If the pill now shows notifications correctly (single + burst), mark
-Verdict **PASS** — this would be the first real pass on the
-notification path, and the whole notch-pill fix (auto-open +
-notification mirroring) would be done. If it still doesn't show, FAIL
-with whatever new log line (or lack of one) appears this time.
+Verdict **PASS**. This would close out the whole notch-pill fix
+(auto-open + notification mirroring) — the only thing left after that
+would be a cleanup commit removing all the temporary debug logging. If
+it still doesn't show, FAIL with whatever new log line (or lack of one)
+appears.
