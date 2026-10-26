@@ -2,7 +2,11 @@ import GLib from 'gi://GLib';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {Island} from './lib/island.js';
 import {Notch} from './lib/notch.js';
+import {ThemeWatcher} from './lib/theme.js';
 import {MediaSource} from './lib/mediaSource.js';
 import {NotificationMirror} from './lib/notificationMirror.js';
 
@@ -10,7 +14,12 @@ export default class DynamicNotchExtension extends Extension {
     enable() {
         const settings = this.getSettings();
         this._settings = settings;
-        this._notch = new Notch(settings);
+
+        Main.panel.hide();
+        this._island = new Island(settings);
+        this._notch = new Notch(this._island, settings);
+        this._themeWatcher = new ThemeWatcher(
+            (hex, isDark) => this._island.applyTheme(hex, isDark));
 
         this._mediaSource = null;
         this._mediaChangedId = null;
@@ -37,11 +46,17 @@ export default class DynamicNotchExtension extends Extension {
             this._settings.disconnect(id);
         this._settingsChangedIds = null;
 
+        this._themeWatcher.destroy();
+        this._themeWatcher = null;
+
         this._destroyMedia();
         this._destroyNotifications();
 
         this._notch.destroy();
         this._notch = null;
+        this._island.destroy();
+        this._island = null;
+        Main.panel.show();
         this._settings = null;
     }
 
