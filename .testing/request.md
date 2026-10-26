@@ -1,44 +1,43 @@
-Commit: 6964253c0d8ff78cb33302b6a609dbddbd3c8954
+Commit: 445406099347eea8d1630cdf33ec312d223340a4
 Scenario: notification
-What changed: Diagnostic-only, but a different kind of diagnostic this
-time. Four straight rounds (aa75416, 6a8dd34, 34e47dc, 0089087) all
-showed the exact same cutoff point inside `onNotificationAdded()` — not
-moving even one statement regardless of how the code there was
-restructured. That the cutoff point itself never moved despite real
-code changes is suspicious: it raises the possibility that the issue
-isn't in the traced statements' logic at all, but in whether
-`console.log()`'s output is actually reaching journald from this
-specific nested call stack (GObject 'notification-added' signal →
-mirror's manual listener loop → this method) — as opposed to execution
-genuinely halting there.
+What changed: Real fix attempt, based on the most decisive finding yet
+(6964253): execution genuinely halts synchronously right after
+`onNotificationAdded()`'s entry log, confirmed via an independent
+file-based side channel (not a console.log/journald artifact, not a
+thrown exception — five straight rounds of restructuring the code there
+never moved the cutoff). That points at something about the specific
+nested call stack this method runs on (a notification Source's own
+'notification-added' GObject signal → `NotificationMirror`'s manual
+listener loop → this method), not the method's own logic.
 
-Added `debugFileLog(msg)` — writes synchronously to
-`$TMPDIR/dynamic-notch-debug.log` (NOT via console.log/journald at
-all, via `GLib.file_get_contents`/`file_set_contents` directly) at the
-same points in `onNotificationAdded()` that already have a
-`console.log`. This is a second, independent channel: if it shows MORE
-lines than the journal does for the exact same test run, that proves
-logging itself is the artifact; if it cuts off at the exact same point,
-that proves execution really does stop there.
+`onNotificationAdded()` now does only the entry log synchronously, then
+wraps all the real work (destroy-tracking connect, queueing, and
+`_showNextNotification()`) in `GLib.idle_add(GLib.PRIORITY_DEFAULT, () =>
+{...})` — deferring it to the next GLib main-loop iteration, which runs
+on a fresh call stack outside whatever was happening in the original
+one. This sidesteps the problem rather than trying to out-guess its
+cause further.
 
 What to check:
 1. Reload the extension (disable/enable).
-2. Before testing, note/clear the file if you want a clean run:
-   `cat /tmp/dynamic-notch-debug.log 2>/dev/null` (or your actual
-   $TMPDIR if different — print `echo $TMPDIR` to confirm the path
-   first since it may not be `/tmp`).
+2. `journalctl --user -f -o cat | grep -i 'dynamic-notch DEBUG'` (or
+   capture afterward).
 3. With the mouse away from the pill, run
-   `notify-send "File channel test" "body"` once.
-4. Paste the FULL contents of that debug file into Notes, in full —
-   every line, however many there are.
-5. Also paste the `journalctl --user -b | grep -i 'dynamic-notch DEBUG'`
-   output from the exact same test run, for direct side-by-side
-   comparison.
-6. Say explicitly in Notes: did the file have MORE lines than the
-   journal, the SAME number (cutting off at the same point), or
-   something else entirely (e.g. the file wasn't created at all, which
-   would itself be a different finding — a permissions/path issue
-   worth naming).
+   `notify-send "Idle-add fix test" "body"` once.
+4. **Does the pill now visibly expand into the notification card** within
+   a second or two (idle_add callbacks run essentially immediately, on
+   the next loop iteration — this is not a long delay)?
+5. Send a quick burst of 2-3 `notify-send` calls — do they show one at a
+   time (~6s each) in order?
+6. Transcribe the `dynamic-notch DEBUG: ...` lines into Notes — this
+   should finally show "deferred work running, title=..." immediately
+   after the entry log, followed by the previously-confirmed
+   `_showNextNotification`/`setState`/`_menu.open()` chain all the way
+   through.
+7. `journalctl --user -b | grep -i dynamic-notch` otherwise clean.
 
-Mark Verdict FAIL again (still diagnostic) and put both full captures
-in Notes side by side.
+If the pill now shows notifications correctly (single + burst), mark
+Verdict **PASS** — this would be the first real pass on the
+notification path, and the whole notch-pill fix (auto-open +
+notification mirroring) would be done. If it still doesn't show, FAIL
+with whatever new log line (or lack of one) appears this time.
