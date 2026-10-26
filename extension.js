@@ -1,3 +1,5 @@
+import GLib from 'gi://GLib';
+
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Notch} from './lib/notch.js';
@@ -86,8 +88,23 @@ export default class DynamicNotchExtension extends Extension {
     _createNotifications() {
         console.log('dynamic-notch DEBUG: _createNotifications start');
         this._notificationMirror = new NotificationMirror(this._settings.get_boolean('suppress-banners'));
+        // Six straight diagnostic rounds showed Notch.onNotificationAdded()
+        // halting entirely when called synchronously from within this
+        // signal handler (itself nested inside the notification Source's
+        // own 'notification-added' GObject signal) — not something inside
+        // onNotificationAdded() itself, since even its very first
+        // statement after logging never ran, deferral-scheduling call
+        // included. Deferring the *entire* call via GLib.idle_add() here,
+        // one level up, runs it on a fresh call stack outside that chain.
         this._notificationAddedId = this._notificationMirror.connect('notification-added',
-            (mirror, notification) => this._notch.onNotificationAdded(notification));
+            (mirror, notification) => {
+                console.log(`dynamic-notch DEBUG: scheduling idle_add for onNotificationAdded, title=${notification?.title}`);
+                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                    console.log(`dynamic-notch DEBUG: idle_add callback running, calling onNotificationAdded, title=${notification?.title}`);
+                    this._notch.onNotificationAdded(notification);
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
     }
 
     _destroyNotifications() {
