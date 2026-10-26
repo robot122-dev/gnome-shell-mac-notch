@@ -1,47 +1,40 @@
-Commit: e42ac69159f1790542bf061412ee8cfae5ec041f
+Commit: b2428917093fd814f43d0ce0e0f6d79b8b2c42bd
 Scenario: notification
-What changed: Based directly on your 4454060 finding — the idle_add
-deferral placed *inside* `onNotificationAdded()` never even got called,
-because the method's synchronous body halts right after its first
-statement (before reaching the idle_add scheduling call itself). So the
-deferral needed to happen one level up, at the point where the method
-is *invoked*, not inside it.
+What changed: Diagnostic-only, switching channels entirely. Your e42ac69
+result showed that console.log/journald output itself can be
+unreliable in this long-running session — two debug lines around the
+`GLib.idle_add()` call never appeared even though the code they
+wrapped demonstrably ran (confirmed by `onNotificationAdded`'s own
+entry log firing afterward). The file-based channel from earlier rounds
+may have had the same kind of problem. Replaced both with the simplest
+possible channel: a plain JS array on `globalThis.__dnDebug`, appended
+to with nothing but a string push — no I/O, no GObject calls, nothing
+that can silently fail or get rate-limited by journald.
 
-- `extension.js`'s `'notification-added'` listener (in
-  `_createNotifications()`) now does `GLib.idle_add(GLib.PRIORITY_DEFAULT,
-  () => { this._notch.onNotificationAdded(notification); return
-  GLib.SOURCE_REMOVE; })` instead of calling
-  `this._notch.onNotificationAdded(notification)` directly. Added
-  "scheduling idle_add for onNotificationAdded" (fires synchronously,
-  inside the original signal chain) and "idle_add callback running,
-  calling onNotificationAdded" (fires on the next main-loop iteration,
-  fresh call stack) debug logs around this.
-- `lib/notch.js`'s `onNotificationAdded()` is back to a plain
-  synchronous method (previous round's internal idle_add wrapping
-  reverted — it was deferring the wrong thing).
-
-What to check:
+What to check — this round uses Looking Glass instead of journalctl:
 1. Reload the extension (disable/enable).
-2. `journalctl --user -f -o cat | grep -i 'dynamic-notch DEBUG'` (or
-   capture afterward).
-3. With the mouse away from the pill, run
-   `notify-send "Caller-side defer test" "body"` once.
-4. **Does the pill now visibly expand into the notification card**
-   within a second or two?
-5. If yes, send a quick burst of 2-3 `notify-send` calls — one at a
-   time (~6s each) in order?
-6. Transcribe the `dynamic-notch DEBUG: ...` lines into Notes. Expect
-   to finally see "scheduling idle_add..." immediately after the
-   existing chain, THEN "idle_add callback running..." (possibly with
-   other mainloop activity logged in between, that's fine), THEN
-   `Notch.onNotificationAdded`'s own entry log and everything after it
-   (`queue pushed`, `_showNextNotification`, `setState`, `_menu.open()`)
-   finally completing all the way through.
-7. `journalctl --user -b | grep -i dynamic-notch` otherwise clean.
+2. Open Looking Glass: `Alt+F2`, type `lg`, Enter. Go to its "Evaluator"
+   tab (or whichever tab runs JS).
+3. Optionally clear the array first by evaluating:
+   `globalThis.__dnDebug = []`
+4. With the mouse away from the pill, run
+   `notify-send "Global array test" "body"` once (from a terminal, not
+   from inside Looking Glass).
+5. Back in Looking Glass, evaluate:
+   `globalThis.__dnDebug.join('\n')`
+   and paste the FULL result into Notes, verbatim, however many lines
+   it has (if it's empty or undefined, say so explicitly — that would
+   itself be a very important finding: it would mean the array is being
+   reset or the module-level `globalThis.__dnDebug` isn't shared the
+   way expected).
+6. Does the pill visibly expand into the notification card? (The actual
+   thing being fixed — note this regardless of what the array shows.)
+7. Still check `journalctl --user -b | grep -i dynamic-notch` for any
+   unrelated JS ERROR/WARNING (the handful of console.log calls kept in
+   extension.js's enable()/_syncNotifications() should still show —
+   note if even those are now missing, which would be a further data
+   point about logging reliability in general).
 
-If the pill now shows notifications correctly (single + burst), mark
-Verdict **PASS**. This would close out the whole notch-pill fix
-(auto-open + notification mirroring) — the only thing left after that
-would be a cleanup commit removing all the temporary debug logging. If
-it still doesn't show, FAIL with whatever new log line (or lack of one)
-appears.
+Mark Verdict FAIL again (still diagnostic) and put the full
+`globalThis.__dnDebug` dump in Notes — this should finally show,
+unambiguously, exactly how far the notification-handling chain gets.
