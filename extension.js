@@ -1,11 +1,14 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {Notch} from './lib/notch.js';
+
 export default class DynamicNotchExtension extends Extension {
     enable() {
-        console.log('dynamic-notch: enabled');
+        this._notch = new Notch(this.getSettings());
     }
 
     disable() {
-        console.log('dynamic-notch: disabled');
+        this._notch.destroy();
+        this._notch = null;
     }
 }
