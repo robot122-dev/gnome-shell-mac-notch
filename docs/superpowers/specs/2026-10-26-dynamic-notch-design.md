@@ -5,8 +5,8 @@
 Recreate the core *behavior* of macOS `boring.notch` on Linux: a small pill
 at the top of the screen that is normally decorative, and turns into a
 useful live surface when something is happening — music playing, a
-notification arriving, volume/brightness/battery changing. Not a port of
-any specific project; no Linux equivalent of `boring.notch` exists (checked
+notification arriving. Not a port of any specific project; no Linux
+equivalent of `boring.notch` exists (checked
 GitHub/extensions.gnome.org — closest prior art is `NexNotch`, a tabbed
 productivity-hub extension, and `MacPeek`, a purely decorative notch; both
 GNOME Shell extensions, no KDE/wlroots equivalent found).
@@ -24,8 +24,6 @@ overlay layer.
 - While media is playing (any MPRIS player — Spotify, browsers, VLC,
   etc.), the pill shows a compact "now playing" card on hover/click: art,
   title, artist, play/pause/prev/next, progress.
-- Volume, brightness, and battery charge/plug events flash a brief inline
-  HUD in the pill (icon + level), auto-collapsing after ~1.2s.
 - New notifications mirror into the pill: clicking one activates its
   default action and dismisses it. Banner suppression is an opt-in
   preference (default off, so default notification behavior is
@@ -35,8 +33,24 @@ overlay layer.
   must be fully reversible — GNOME Shell extensions that leak on
   disable corrupt the shell session until logout).
 
+## Amendment (2026-10-26): HUD dropped
+
+The target machine turned out to be a desktop PC, not a laptop. Checked
+directly rather than assumed: `upower -i /org/freedesktop/UPower/devices/DisplayDevice`
+reports no real power supply (`power supply: no`, `unknown`, `0%`,
+`battery-missing-symbolic` — no battery exists); `busctl --user introspect
+org.gnome.SettingsDaemon.Power /org/gnome/SettingsDaemon/Power` shows
+`Brightness` at `-1` (GNOME's "no backlight" sentinel); `/sys/class/backlight/`
+is empty. Battery and brightness HUD events could never fire here, and the
+remaining volume HUD would only duplicate GNOME's own native OSD. The HUD
+goal, `lib/hudSource.js`, the `Notch.flashHud()` method, the `hud` state,
+and the `hud-enabled` gschema key/prefs row are all dropped. Everything
+below this point is left as the original design record except where a
+later note flags the change.
+
 ## Non-goals (out of scope for this build)
 
+- Volume/brightness/battery HUD (dropped — see the Amendment above).
 - Calendar, weather, notes, pomodoro, file shelf, quick toggles dashboard
   (the `NexNotch`-style "productivity hub" layer). Explicitly deferred —
   this build is the Mac-notch *behavior*, not a dashboard.
@@ -50,9 +64,8 @@ overlay layer.
 
 - Must not touch or reorder GNOME's existing clock/indicators (additive
   only).
-- Must not require polling loops for volume/brightness (drains battery,
-  feels laggy) — must be event-driven via the same signals GNOME Shell's
-  own Quick Settings uses, or stable D-Bus APIs (UPower, MPRIS).
+- Must not poll for MPRIS state (drains battery, feels laggy) — must be
+  event-driven via D-Bus signals.
 - Must not suppress real notification banners unless the user opts in.
 
 ## Constraints
@@ -82,9 +95,7 @@ overlay layer.
    "now playing" / notification view is a `PopupMenu.PopupMenu`
    (or `PopupMenu.PopupMenuSection`) anchored to it — the exact mechanism
    Quick Settings and the date menu already use. Correct stacking,
-   click-outside-to-close, and keyboard handling come for free. The quick
-   HUD flashes are done inline in the pill itself (no popup), avoiding a
-   second overlay system.
+   click-outside-to-close, and keyboard handling come for free.
 3. **Separate GTK4 layer-shell app**, D-Bus-driven from the shell. Works
    across compositors, but on this single-GNOME-X11 machine it's pure
    overhead: a second process, IPC, and manual re-implementation of
@@ -103,30 +114,19 @@ X11+Wayland-portable).
   - `metadata.json` — uuid `dynamic-notch@local`, shell-version `["46"]`.
   - `extension.js` — `enable()`/`disable()`, owns one `Notch` instance.
   - `lib/notch.js` — `Notch` class: builds the pill, state machine
-    (`idle | hud | media | notification`), owns the `PopupMenu`.
+    (`idle | media | notification`), owns the `PopupMenu`.
   - `lib/mediaSource.js` — MPRIS wrapper over `Gio.DBusProxy`
     (`org.mpris.MediaPlayer2.Player`, found via
     `org.freedesktop.DBus.ListNames` filtered to
     `org.mpris.MediaPlayer2.*`). Emits `playback-changed`; methods
     `playPause()`, `next()`, `previous()`.
-  - `lib/hudSource.js` — volume via GNOME Shell's internal
-    `Volume.getMixerControl()` (`output-update` signal — the standard way
-    an in-process Shell extension reads volume; it's the same object
-    Quick Settings itself uses, so it is version-matched to this exact
-    Shell, not an external fragile hack), brightness via D-Bus proxy to
-    `org.gnome.SettingsDaemon.Power` (`/org/gnome/SettingsDaemon/Power`,
-    interface `org.gnome.SettingsDaemon.Power.Screen`, property
-    `Brightness`, `g-properties-changed` signal), battery via D-Bus proxy
-    to `org.freedesktop.UPower`
-    (`/org/freedesktop/UPower/devices/DisplayDevice`). Emits
-    `hud-event(kind, level)` where `kind` is `'volume'|'brightness'|'battery'`.
   - `lib/notificationMirror.js` — wraps `Main.messageTray`; emits
     `notification-added(notification)`; `dismissAndActivate(notification)`.
   - `lib/formatting.js` — pure functions (no GJS UI imports): time
     formatting (`ms -> "1:23"`), MPRIS metadata -> `{title, artist,
     artUrl}` normalization. This file is what gets unit-tested.
   - `prefs.js` — Adwaita `ExtensionPreferences` window: toggles
-    `media-enabled`, `hud-enabled`, `notifications-enabled`,
+    `media-enabled`, `notifications-enabled`,
     `suppress-banners` (bound to the gschema below).
   - `schemas/org.gnome.shell.extensions.dynamic-notch.gschema.xml`.
   - `stylesheet.css`.
@@ -135,9 +135,7 @@ X11+Wayland-portable).
 - **State machine** in `Notch`: `idle` is the default (small pill, just a
   shape, no popup). `media` wins while any MPRIS player is `Playing`.
   `notification` shows for 6s after a new notification if nothing is
-  playing, then reverts. `hud` is an inline 1.2s flash that can happen
-  from any other state without replacing it (it draws over the pill
-  briefly, not a state transition with memory).
+  playing, then reverts.
 - **Preferences default**: everything enabled except `suppress-banners`
   (off), so installing the extension cannot silently break existing
   notification behavior.
@@ -146,10 +144,6 @@ X11+Wayland-portable).
 
 - Exact pixel sizing/animation easing curves for the pill (within normal
   GNOME extension CSS/St.Settings.animationsEnabled conventions).
-- Icon choices for HUD kinds (use existing symbolic icon theme names:
-  `audio-volume-high-symbolic`, `display-brightness-symbolic`,
-  `battery-good-symbolic`, etc. — standard GNOME icon naming, no new
-  assets needed).
 - Exact MPRIS player disambiguation when multiple players report
   `Playing` simultaneously (reasonable default: most-recently-changed
   wins).

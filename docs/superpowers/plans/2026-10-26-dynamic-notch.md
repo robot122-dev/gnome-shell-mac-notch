@@ -2,9 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a GNOME Shell 46 extension that adds a notch-style pill to the top bar: shows an MPRIS now-playing card, flashes volume/brightness/battery HUD events, and mirrors notifications — all togglable from an Adwaita preferences window.
+**Goal:** Build a GNOME Shell 46 extension that adds a notch-style pill to the top bar: shows an MPRIS now-playing card and mirrors notifications — all togglable from an Adwaita preferences window.
 
-**Architecture:** `St.Button` pill added to `Main.panel._centerBox` (next to, not replacing, the clock); a `PopupMenu.PopupMenu` anchored to the pill renders the expanded "media" / "notification" views; a small inline flash (no popup) renders "hud" events. Three source modules (`mediaSource`, `hudSource`, `notificationMirror`) each wrap one system integration (MPRIS/D-Bus, Shell-internal volume + D-Bus brightness/battery, `Main.messageTray`) and emit plain signals the `Notch` state machine consumes. All UI-free logic (time/metadata formatting) lives in `lib/formatting.js` so it can be unit-tested with plain `gjs`.
+**Architecture:** `St.Button` pill added to `Main.panel._centerBox` (next to, not replacing, the clock); a `PopupMenu.PopupMenu` anchored to the pill renders the expanded "media" / "notification" views. Two source modules (`mediaSource`, `notificationMirror`) each wrap one system integration (MPRIS/D-Bus, `Main.messageTray`) and emit plain signals the `Notch` state machine consumes. All UI-free logic (time/metadata formatting) lives in `lib/formatting.js` so it can be unit-tested with plain `gjs`.
+
+**Amendment (2026-10-26):** The original plan also had a Task 5 ("Volume/brightness/battery HUD") that flashed a brief inline HUD in the pill. Dropped after checking the actual target machine: it's a desktop PC, not a laptop. `upower -i` on `DisplayDevice` reports no real power supply (no battery exists), `busctl` shows `org.gnome.SettingsDaemon.Power`'s `Brightness` property at `-1` ("no backlight"), and `/sys/class/backlight/` is empty (no backlight hardware at all). Battery and brightness HUD events could never fire on this machine, and the remaining volume HUD would only duplicate GNOME's existing native OSD. Task renumbering below reflects the removal (old Task 6 → Task 5, old Task 7 → Task 6).
 
 **Tech Stack:** GJS (GNOME Shell 46 extension API, ESM-style), St/Clutter/PopupMenu (Shell UI toolkit), GLib/Gio (`Gio.DBusProxy`), GSettings (gschema).
 
@@ -21,10 +23,9 @@
 ## Review Focus
 
 - Two or more MPRIS players reporting `Playing` at once — the most-recently-changed one should win the media card, not whichever the proxy enumerates first. (Task 4)
-- `disable()` called right after `enable()` (extension toggled off quickly, or Shell restarts) — must not leave stray actors/signal handlers; re-`enable()` afterward must work identically to a fresh load. (Task 3, Task 4, Task 5, Task 6)
+- `disable()` called right after `enable()` (extension toggled off quickly, or Shell restarts) — must not leave stray actors/signal handlers; re-`enable()` afterward must work identically to a fresh load. (Task 3, Task 4, Task 5)
 - No MPRIS player on the bus at all (nothing playing, ever) — `mediaSource` must report an empty/idle state, not throw on proxy construction. (Task 4)
-- Brightness D-Bus object absent (e.g. desktop without a backlight, or the proxy fails to appear) — `hudSource` must degrade to volume/battery-only, not crash the extension. (Task 5)
-- A burst of several notifications within the same second — the notch must queue/show them without the state machine thrashing visibly (no multiple popups fighting, no dropped dismiss handling). (Task 6)
+- A burst of several notifications within the same second — the notch must queue/show them without the state machine thrashing visibly (no multiple popups fighting, no dropped dismiss handling). (Task 5)
 
 ---
 
@@ -132,15 +133,15 @@ assertEqual(
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `gjs tests/formatting.test.js`
+Run: `gjs -m tests/formatting.test.js` (gjs 1.80.2 requires `-m` for ES module mode; plain `gjs tests/formatting.test.js` runs as a classic script and throws a SyntaxError on the `import` statement)
 Expected: `FAIL` or import error (`lib/formatting.js` doesn't exist yet).
 
 - [ ] **Step 3: Implement `lib/formatting.js`** with `formatTime` and `normalizeMetadata` as specified above (ESM `export function`).
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `gjs tests/formatting.test.js`
-Expected: four `PASS` lines, exit code 0.
+Run: `gjs -m tests/formatting.test.js`
+Expected: all `PASS` lines (one per assertion), exit code 0.
 
 - [ ] **Step 5: Commit**
 
@@ -159,7 +160,7 @@ git commit -m "feat: add pure formatting/metadata-normalization helpers"
 
 **Interfaces:**
 - Consumes: nothing from earlier tasks (formatting is used starting Task 4).
-- Produces: `class Notch` with `constructor(settings: Gio.Settings)`, `destroy(): void`. Internally exposes `setState(state: 'idle'|'media'|'notification', content?: Clutter.Actor): void` and `flashHud(kind: 'volume'|'brightness'|'battery', level: number): void` — both are called by later tasks' source modules, so their names/signatures are fixed now.
+- Produces: `class Notch` with `constructor(settings: Gio.Settings)`, `destroy(): void`. Internally exposes `setState(state: 'idle'|'media'|'notification', content?: Clutter.Actor): void` — called by later tasks' source modules, so its name/signature is fixed now. (The plan originally also specified a `flashHud(kind, level)` method for a HUD task that has since been dropped — see the Amendment note at the top of this plan. Do not implement it.)
 
 - [ ] **Step 1: Implement `Notch`**: in the constructor, create an `St.Button` styled `dynamic-notch-pill`, insert it into `Main.panel._centerBox` at index 0 (before the clock), create one `PopupMenu.PopupMenu(this._button, 0.5, St.Side.TOP)` added via `Main.panel.menuManager.addMenu()`, and wire the button's `clicked`/`enter-event` to toggle the menu open only when current state is `media` or `notification` (idle state has nothing to show, so clicking does nothing). `setState('idle')` closes and clears the menu. `destroy()` closes the menu, removes it from `menuManager`, destroys the button, and nulls all references.
 
@@ -215,73 +216,43 @@ git commit -m "feat: add MPRIS now-playing card to the notch"
 
 ---
 
-## Task 5: Volume/brightness/battery HUD
-
-**Files:**
-- Create: `lib/hudSource.js`
-- Modify: `lib/notch.js` (implement `flashHud`)
-- Modify: `extension.js` (own `HudSource`, respect `hud-enabled`)
-
-**Interfaces:**
-- Consumes: `Notch.flashHud(kind, level)` (Task 3).
-- Produces: `class HudSource` with `constructor()`, `destroy(): void`, signal `'hud-event'` emitted with `(kind: 'volume'|'brightness'|'battery', level: number)` where `level` is `0..1`.
-
-- [ ] **Step 1: Implement volume watching**: import the Shell's own `Volume` module (`import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';`), get `Volume.getMixerControl()`, connect to its `'output-update'` signal (or the control's default sink stream `'notify::volume'`), compute `level = stream.volume / stream.get_volume_max_norm... `-equivalent normalized 0..1, emit `'hud-event'('volume', level)`.
-
-- [ ] **Step 2: Implement brightness watching**: create a `Gio.DBusProxy` for `org.gnome.SettingsDaemon.Power` at `/org/gnome/SettingsDaemon/Power`, interface `org.gnome.SettingsDaemon.Power.Screen`; if proxy construction/`g-name-owner` fails or the `Brightness` property is absent, log once and skip brightness entirely (no crash — Review Focus item). On `g-properties-changed` for `Brightness`, emit `'hud-event'('brightness', brightness / 100)`.
-
-- [ ] **Step 3: Implement battery watching**: `Gio.DBusProxy` for `org.freedesktop.UPower` at `/org/freedesktop/UPower/devices/DisplayDevice`; on `g-properties-changed` for `State` or `Percentage`, emit `'hud-event'('battery', percentage / 100)`.
-
-- [ ] **Step 4: Implement `Notch.flashHud(kind, level)`**: if current state is `idle`, temporarily swap the pill's content for an icon (map `kind` to a symbolic icon name: `audio-volume-high-symbolic`/`display-brightness-symbolic`/`battery-good-symbolic`) plus a short level bar, then revert to the previous content after 1.2s via `GLib.timeout_add`; store the timeout id and clear/replace it if another HUD event arrives before it fires (no stacked timeouts). If current state is `media`/`notification`, skip the flash entirely rather than interrupting it (per the design: HUD never replaces a real state).
-
-- [ ] **Step 5: Wire into `extension.js`**: when `settings.get_boolean('hud-enabled')`, construct `HudSource`, connect `'hud-event'` to `notch.flashHud`; disconnect/`destroy()` on `disable()`.
-
-- [ ] **Step 6: Verify in nested session**
-
-Run: inside the nested session, change volume (`pactl set-sink-volume @DEFAULT_SINK@ +5%`) and check `journalctl` for the SettingsDaemon/UPower proxies.
-Expected: pill flashes the volume icon+level for ~1.2s then reverts; no `JS ERROR` when run on hardware/VM without a brightness proxy (brightness HUD simply never fires, per Step 2's degrade path).
-
-- [ ] **Step 7: Commit**
-
-```bash
-git add lib/hudSource.js lib/notch.js extension.js
-git commit -m "feat: add volume/brightness/battery HUD flash"
-```
-
----
-
-## Task 6: Notification mirroring + preferences wiring
+## Task 5: Notification mirroring + preferences wiring
 
 **Files:**
 - Create: `lib/notificationMirror.js`
 - Modify: `lib/notch.js` (notification state rendering + queueing)
-- Modify: `extension.js` (own `NotificationMirror`, respect `notifications-enabled`/`suppress-banners`, re-read all four settings live via `settings.connect('changed::key', ...)`)
+- Modify: `extension.js` (own `NotificationMirror`, respect `notifications-enabled`/`suppress-banners`, re-read the remaining three settings live via `settings.connect('changed::key', ...)`)
+- Modify: `schemas/org.gnome.shell.extensions.dynamic-notch.gschema.xml` (remove the `hud-enabled` key — leftover from the dropped HUD task, see the plan's Amendment note)
+- Modify: `prefs.js` (remove the "HUD" switch row that bound to `hud-enabled`)
+- Modify: `metadata.json` (update the `description` field, which still says "media/HUD/notification")
 
 **Interfaces:**
 - Consumes: `Notch.setState('notification', content)` (Task 3).
 - Produces: `class NotificationMirror` with `constructor(suppressBanners: boolean)`, `destroy(): void`, `setSuppressBanners(value: boolean): void`, signal `'notification-added'` emitted with `(notification: MessageTray.Notification)`.
 
-- [ ] **Step 1: Implement `NotificationMirror`**: connect to `Main.messageTray.connect('source-added', ...)`, and for each source connect to its `'notification-added'` signal, re-emitting this class's own `'notification-added'` with the `Notification` object. When `suppressBanners` is true, set `notification.acknowledged = true` (or the Shell-version-correct banner-suppression flag) so the default banner is skipped while the notification still exists for the mirror to show. Keep a `Map` of connected source ids so `destroy()` can disconnect every one (no leaked per-source handlers — Review Focus item).
+- [ ] **Step 1: Remove the dead `hud-enabled` key**: delete its `<key>` block from the gschema XML, delete its row from the `rows` array in `prefs.js`, update `metadata.json`'s `description` to drop "HUD" (e.g. "Mac-notch-style media/notification pill for the top bar."), and re-run `glib-compile-schemas schemas/` to refresh the compiled schema.
 
-- [ ] **Step 2: Implement notification queueing in `Notch`**: hold an internal array of pending notifications; `onNotificationAdded(notification)` pushes to the array and, if current state is `idle`, calls `setState('notification', <card for queue[0]>)` and starts a 6s `GLib.timeout_add` to advance to the next queued one (or back to `idle` if the queue drains) — guarantees a burst of notifications is shown one at a time instead of racing popups (Review Focus item). Clicking the rendered card calls `notification.activate()` (default action) and removes it from the queue, advancing immediately.
+- [ ] **Step 2: Implement `NotificationMirror`**: connect to `Main.messageTray.connect('source-added', ...)`, and for each source connect to its `'notification-added'` signal, re-emitting this class's own `'notification-added'` with the `Notification` object. When `suppressBanners` is true, set `notification.acknowledged = true` (or the Shell-version-correct banner-suppression flag) so the default banner is skipped while the notification still exists for the mirror to show. Keep a `Map` of connected source ids so `destroy()` can disconnect every one (no leaked per-source handlers — Review Focus item).
 
-- [ ] **Step 3: Wire preferences live-reload in `extension.js`**: on `enable()`, read all four settings once to decide which sources to construct, and `connect('changed::...')` on each key to construct/destroy the matching source or call `NotificationMirror.setSuppressBanners()` without requiring the user to disable/re-enable the extension.
+- [ ] **Step 3: Implement notification queueing in `Notch`**: hold an internal array of pending notifications; `onNotificationAdded(notification)` pushes to the array and, if current state is `idle`, calls `setState('notification', <card for queue[0]>)` and starts a 6s `GLib.timeout_add` to advance to the next queued one (or back to `idle` if the queue drains) — guarantees a burst of notifications is shown one at a time instead of racing popups (Review Focus item). Clicking the rendered card calls `notification.activate()` (default action) and removes it from the queue, advancing immediately.
 
-- [ ] **Step 4: Verify in nested session**
+- [ ] **Step 4: Wire preferences live-reload in `extension.js`**: on `enable()`, read the three remaining settings (`media-enabled`, `notifications-enabled`, `suppress-banners`) once to decide which sources to construct, and `connect('changed::...')` on each key to construct/destroy the matching source or call `NotificationMirror.setSuppressBanners()` without requiring the user to disable/re-enable the extension.
+
+- [ ] **Step 5: Verify in nested session**
 
 Run: `notify-send "Test 1" "body"` three times in quick succession inside the nested session.
-Expected: pill shows one notification at a time for ~6s each, in order, clicking advances immediately; toggling `suppress-banners` off/on in the prefs window (`gnome-extensions prefs dynamic-notch@local`) changes whether `notify-send`'s own banner also appears.
+Expected: pill shows one notification at a time for ~6s each, in order, clicking advances immediately; toggling `suppress-banners` off/on in the prefs window (`gnome-extensions prefs dynamic-notch@local`) changes whether `notify-send`'s own banner also appears; the prefs window now shows only three switches (Media, Notifications, Suppress default banners), no HUD row.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add lib/notificationMirror.js lib/notch.js extension.js
-git commit -m "feat: mirror notifications into the notch with live prefs reload"
+git add lib/notificationMirror.js lib/notch.js extension.js schemas prefs.js metadata.json
+git commit -m "feat: mirror notifications into the notch, drop unused HUD setting"
 ```
 
 ---
 
-## Task 7: Final integration pass and packaging
+## Task 6: Final integration pass and packaging
 
 **Files:**
 - Modify: `extension.js` (final review of teardown ordering)
@@ -292,11 +263,11 @@ git commit -m "feat: mirror notifications into the notch with live prefs reload"
 - Consumes: all prior tasks' public classes.
 - Produces: a zip installable via GNOME Extensions app/`gnome-extensions install`.
 
-- [ ] **Step 1: Full nested-session walkthrough**: enable the extension, exercise media + HUD + notifications together (play music, change volume mid-notification-queue, toggle prefs), confirm no state fights (media should always win over a queued notification per the design's state priority) and no `journalctl` errors across a full `disable()`/`enable()` cycle.
+- [ ] **Step 1: Full nested-session walkthrough**: enable the extension, exercise media + notifications together (play music, trigger a notification while media is playing, toggle prefs), confirm no state fights (media should always win over a queued notification per the design's state priority) and no `journalctl` errors across a full `disable()`/`enable()` cycle.
 
 - [ ] **Step 2: Run the unit test**
 
-Run: `gjs tests/formatting.test.js`
+Run: `gjs -m tests/formatting.test.js`
 Expected: all `PASS`, exit code 0.
 
 - [ ] **Step 3: Package**
