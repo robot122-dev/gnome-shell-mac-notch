@@ -1,31 +1,32 @@
-Commit: d7e3348629728fbbf32610560728f4ba810a1de6
-Scenario: full
-What changed: (unchanged — see the result file's history for the full
-description) `setState()` opens the notch's popup menu itself whenever it
-sets non-idle content, instead of relying on the pill's hover handler.
+Commit: 08fea6064b40bd4db5ec1e420d16bd3be8218e28
+Scenario: notification
+What changed: Removed the `source.policy.showBanners` gate that commit
+ef0ba28 added to `lib/notificationMirror.js`'s `_onNotificationAdded()`.
+Your last result (on d7e3348) confirmed by direct observation that
+notify-send notifications stopped reaching the pill entirely, even
+though the GNOME banner itself still appeared and every relevant
+gsetting (`notifications-enabled`, `suppress-banners`,
+`org.gnome.desktop.notifications show-banners`) was at its permissive
+default — that gate was swallowing the notification before it ever
+reached the pill's queue. This commit removes it; `NotificationMirror`
+now re-emits every notification the tray hands it (same as before
+ef0ba28), with `notifications-enabled`/`suppress-banners` as the only
+gates, both already user-facing prefs.
 
-Status from the last two rounds: media auto-open (PASS, screenshot-
-confirmed), idle collapse (PASS, screenshot-confirmed), journalctl clean
-(PASS, three rounds running). Two items are still open — both because
-automated tooling kept hitting real obstacles (an unrelated window with
-personal content covering the capture area twice; synthetic input
-(xdotool) raised an unrelated window once before). Rather than retrying
-the same automated approach a third time, this request narrows to just
-these two, and a quick manual look by the human partner is the simplest
-way to close them out — no scripted screenshot/input needed.
+Already-confirmed from prior rounds on this same pill fix and unaffected
+by this change — no need to redo: media auto-open, idle collapse,
+click-toggle (open/close + idle no-op), journalctl clean. This round
+only needs the one previously-broken item:
 
-What to check (either the testing agent or the human partner directly):
-- Run `notify-send "Test" "body"` with the mouse away from the pill —
-  does the pill visibly expand into the notification card within a few
-  seconds, same as the already-confirmed media card? (Mechanically it's
-  the same `setState('notification', content)` call the media case
-  already confirmed, just needs one direct look to close the gap.)
-- With a card showing (media or notification), click the pill once —
-  does the menu close? Click again — does it reopen? And with the pill
-  idle (nothing showing), does a click do nothing (no empty popup)? A
-  real mouse click by the human partner is preferred over synthetic
-  input for this.
+What to check:
+- With the mouse away from the pill, run `notify-send "Test" "body"` —
+  does the pill now visibly expand into the notification card within a
+  few seconds, same as the already-confirmed media card? (This is the
+  exact scenario that failed last round.)
+- Send a quick burst of 2-3 `notify-send` calls in a row — does the pill
+  show them one at a time (~6s each) in order, rather than only the
+  first/last one, or none at all?
+- `journalctl --user -b | grep -i dynamic-notch` still clean across this.
 
-If both check out, this commit's fix can be marked PASS; if either
-doesn't, please describe exactly what was observed instead (Notes field)
-so it can be fixed and re-requested.
+If this passes, the whole notch-pill fix (auto-open + notification
+mirroring) can be marked PASS overall.
