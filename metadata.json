@@ -1,7 +1,7 @@
 {
   "uuid": "dynamic-notch@local",
   "name": "Dynamic Notch",
-  "description": "Mac-notch-style media/HUD/notification pill for the top bar.",
+  "description": "Mac-notch-style media/notification pill for the top bar.",
   "shell-version": ["46"],
   "url": "",
   "settings-schema": "org.gnome.shell.extensions.dynamic-notch"

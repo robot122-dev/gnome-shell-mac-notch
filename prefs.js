@@ -10,7 +10,6 @@ export default class DynamicNotchPreferences extends ExtensionPreferences {
 
         const rows = [
             ['media-enabled', 'Media'],
-            ['hud-enabled', 'HUD (volume and brightness)'],
             ['notifications-enabled', 'Notifications'],
             ['suppress-banners', 'Suppress default banners'],
         ];

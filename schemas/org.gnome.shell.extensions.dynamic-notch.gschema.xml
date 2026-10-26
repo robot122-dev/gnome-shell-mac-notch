@@ -6,11 +6,6 @@
       <summary>Enable media pill</summary>
       <description>Show the media controls in the notch pill.</description>
     </key>
-    <key type="b" name="hud-enabled">
-      <default>true</default>
-      <summary>Enable HUD pill</summary>
-      <description>Show volume and brightness HUD in the notch pill.</description>
-    </key>
     <key type="b" name="notifications-enabled">
       <default>true</default>
       <summary>Enable notification pill</summary>

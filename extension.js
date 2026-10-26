@@ -2,32 +2,93 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {Notch} from './lib/notch.js';
 import {MediaSource} from './lib/mediaSource.js';
+import {NotificationMirror} from './lib/notificationMirror.js';
 
 export default class DynamicNotchExtension extends Extension {
     enable() {
         const settings = this.getSettings();
+        this._settings = settings;
         this._notch = new Notch(settings);
 
         this._mediaSource = null;
         this._mediaChangedId = null;
-        if (settings.get_boolean('media-enabled')) {
-            this._mediaSource = new MediaSource();
-            this._notch.setMediaSource(this._mediaSource);
-            this._mediaChangedId = this._mediaSource.connect('playback-changed',
-                (source, title, artist, artUrl, status, positionMs, lengthMs) =>
-                    this._notch.onMediaChanged(title, artist, artUrl, status, positionMs, lengthMs));
-        }
+        this._notificationMirror = null;
+        this._notificationAddedId = null;
+
+        this._settingsChangedIds = [
+            settings.connect('changed::media-enabled', () => this._syncMedia()),
+            settings.connect('changed::notifications-enabled', () => this._syncNotifications()),
+            settings.connect('changed::suppress-banners', () =>
+                this._notificationMirror?.setSuppressBanners(settings.get_boolean('suppress-banners'))),
+        ];
+
+        this._syncMedia();
+        this._syncNotifications();
     }
 
     disable() {
-        if (this._mediaSource) {
-            this._mediaSource.disconnect(this._mediaChangedId);
-            this._mediaSource.destroy();
-            this._mediaSource = null;
-            this._mediaChangedId = null;
-        }
+        for (const id of this._settingsChangedIds)
+            this._settings.disconnect(id);
+        this._settingsChangedIds = null;
+
+        this._destroyMedia();
+        this._destroyNotifications();
 
         this._notch.destroy();
         this._notch = null;
+        this._settings = null;
+    }
+
+    _syncMedia() {
+        const enabled = this._settings.get_boolean('media-enabled');
+        if (enabled && !this._mediaSource)
+            this._createMedia();
+        else if (!enabled && this._mediaSource)
+            this._destroyMedia();
+    }
+
+    _createMedia() {
+        this._mediaSource = new MediaSource();
+        this._notch.setMediaSource(this._mediaSource);
+        this._mediaChangedId = this._mediaSource.connect('playback-changed',
+            (source, title, artist, artUrl, status, positionMs, lengthMs) =>
+                this._notch.onMediaChanged(title, artist, artUrl, status, positionMs, lengthMs));
+    }
+
+    _destroyMedia() {
+        if (!this._mediaSource)
+            return;
+        this._mediaSource.disconnect(this._mediaChangedId);
+        this._mediaSource.destroy();
+        this._mediaSource = null;
+        this._mediaChangedId = null;
+        this._notch.setMediaSource(null);
+        // Revert off the media card (or resume a notification queued
+        // behind it) rather than leaving a dead card with no-op buttons.
+        this._notch.onMediaChanged('', '', '', 'Stopped', 0, 0);
+    }
+
+    _syncNotifications() {
+        const enabled = this._settings.get_boolean('notifications-enabled');
+        if (enabled && !this._notificationMirror)
+            this._createNotifications();
+        else if (!enabled && this._notificationMirror)
+            this._destroyNotifications();
+    }
+
+    _createNotifications() {
+        this._notificationMirror = new NotificationMirror(this._settings.get_boolean('suppress-banners'));
+        this._notificationAddedId = this._notificationMirror.connect('notification-added',
+            (mirror, notification) => this._notch.onNotificationAdded(notification));
+    }
+
+    _destroyNotifications() {
+        if (!this._notificationMirror)
+            return;
+        this._notificationMirror.disconnect(this._notificationAddedId);
+        this._notificationMirror.destroy();
+        this._notificationMirror = null;
+        this._notificationAddedId = null;
+        this._notch.clearNotifications();
     }
 }

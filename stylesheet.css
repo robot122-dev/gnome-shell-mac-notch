@@ -57,3 +57,21 @@
 .dynamic-notch-media-button {
     padding: 4px;
 }
+
+.dynamic-notch-notification-card {
+    padding: 12px;
+    spacing: 12px;
+    min-width: 220px;
+}
+
+.dynamic-notch-notification-icon {
+    color: #cccccc;
+}
+
+.dynamic-notch-notification-title {
+    font-weight: bold;
+}
+
+.dynamic-notch-notification-body {
+    color: #b0b0b0;
+}
