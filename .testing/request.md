@@ -1,32 +1,39 @@
-Commit: 08fea6064b40bd4db5ec1e420d16bd3be8218e28
+Commit: aa754164dd82ab5568e8b82dd457a011e8092dcf
 Scenario: notification
-What changed: Removed the `source.policy.showBanners` gate that commit
-ef0ba28 added to `lib/notificationMirror.js`'s `_onNotificationAdded()`.
-Your last result (on d7e3348) confirmed by direct observation that
-notify-send notifications stopped reaching the pill entirely, even
-though the GNOME banner itself still appeared and every relevant
-gsetting (`notifications-enabled`, `suppress-banners`,
-`org.gnome.desktop.notifications show-banners`) was at its permissive
-default — that gate was swallowing the notification before it ever
-reached the pill's queue. This commit removes it; `NotificationMirror`
-now re-emits every notification the tray hands it (same as before
-ef0ba28), with `notifications-enabled`/`suppress-banners` as the only
-gates, both already user-facing prefs.
+What changed: Temporary diagnostic-only commit, no behavior change beyond
+logging. Added `console.log('dynamic-notch DEBUG: ...')` lines at every
+handoff point in the notify-send → pill chain:
+- `NotificationMirror` constructor: how many sources `getSources()` sees
+  at construction, and their titles.
+- Every `source-added` signal firing (and its source's title).
+- `_addSource()` being called (title + whether already tracked).
+- Every per-source `notification-added` signal firing (notification
+  title).
+- `NotificationMirror._onNotificationAdded()` running, and how many
+  listeners it has.
+- `Notch.onNotificationAdded()` running, with the notification title and
+  the pill's current `this._state`.
 
-Already-confirmed from prior rounds on this same pill fix and unaffected
-by this change — no need to redo: media auto-open, idle collapse,
-click-toggle (open/close + idle no-op), journalctl clean. This round
-only needs the one previously-broken item:
+The gate removed in 08fea60 didn't fix the symptom (confirmed by your
+last result), and journalctl shows no errors either, so the break is
+somewhere in this chain and the only way to localize it without
+guessing is to watch it fire for real.
 
 What to check:
-- With the mouse away from the pill, run `notify-send "Test" "body"` —
-  does the pill now visibly expand into the notification card within a
-  few seconds, same as the already-confirmed media card? (This is the
-  exact scenario that failed last round.)
-- Send a quick burst of 2-3 `notify-send` calls in a row — does the pill
-  show them one at a time (~6s each) in order, rather than only the
-  first/last one, or none at all?
-- `journalctl --user -b | grep -i dynamic-notch` still clean across this.
+1. Reload the extension (disable/enable) so this build is live.
+2. Run: `journalctl --user -f -o cat | grep -i 'dynamic-notch DEBUG'`
+   (or capture the relevant window afterward with `journalctl --user -b`)
+   in one terminal.
+3. In another, with the mouse away from the pill, run
+   `notify-send "Diag test" "body"` once.
+4. Paste (or closely transcribe) every `dynamic-notch DEBUG: ...` line
+   that appears, in order, into this result's Notes — including the
+   case where NONE appear at all (that itself is the answer: it means
+   `source-added`/`getSources()` never saw notify-send's source).
+5. Also note: does the usual GNOME banner still appear for this
+   notify-send call (as before)?
 
-If this passes, the whole notch-pill fix (auto-open + notification
-mirroring) can be marked PASS overall.
+No PASS/FAIL judgment needed on functionality this round — mark Verdict
+as FAIL (nothing user-facing was fixed yet) and put the captured log
+lines + banner observation in Notes. That's enough for the next round to
+pinpoint the actual defect.
