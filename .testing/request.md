@@ -1,46 +1,44 @@
-Commit: 44cda27bce1756d9d42a1447a7b5bbdd68958f47
+Commit: 6a8dd347d8b22fc86192e20a30631776f05a5301
 Scenario: notification
-What changed: Diagnostic-only again, this time in `extension.js` instead
-of `lib/notificationMirror.js`. Your last capture (on aa75416) showed
-that NONE of the notificationMirror.js/notch.js debug logs fired, not
-even `NotificationMirror`'s unconditional first constructor line — so
-`new NotificationMirror(...)` itself is never being reached. Since
-`_syncMedia()` runs synchronously right before `_syncNotifications()` in
-`enable()` (same call, no await/async gap) and media auto-open is
-already confirmed working live, the break has to be in `enable()`
-itself, in `_syncNotifications()`'s read of the `notifications-enabled`
-setting, or an exception that for some reason isn't showing up under a
-"dynamic-notch" grep. Added:
-- `console.log('dynamic-notch DEBUG: enable() start')` as the very
-  first line of `enable()`.
-- `console.log('dynamic-notch DEBUG: enable() end')` as the very last.
-- A `try { this._syncMedia(); this._syncNotifications(); } catch (e) {
-  console.error('dynamic-notch DEBUG: enable() threw ...') }` wrapper
-  around both calls, so any exception gets force-logged with our own
-  tag no matter how GNOME's own logging would have formatted it.
-- `console.log` in `_syncNotifications()` printing the actual
-  `notifications-enabled` value it read and whether a mirror already
-  exists.
-- `console.log` at the very top of `_createNotifications()`.
+What changed: Diagnostic-only again, localized one level deeper based on
+your post-restart finding. The full chain now provably reaches
+`Notch.onNotificationAdded()` with `state=idle`, and media's
+`setState('media', ...)` auto-open still works as a control — so the
+break is specifically inside `_showNextNotification()` →
+`setState('notification', ...)` → `_buildNotificationCard()`. No real
+Shell restart should be needed this time (the cache issue was fully
+resolved by the one you already did). Added:
+- Entry log for `_showNextNotification()` with the queue length.
+- A try/catch around the `_buildNotificationCard()` call that
+  force-logs any exception (message + stack) with our tag before
+  re-throwing it — preserves current behavior, just makes a thrown
+  error here impossible to miss even if it wasn't showing up as a
+  normal JS ERROR before.
+- Entry log for `setState()`: the requested state, whether content was
+  passed, and `this._menu.isOpen` beforehand.
+- Logs immediately before and after the `this._menu.open()` call itself
+  (or the "already open, skipped" branch), so we can see exactly
+  whether it's reached and what `isOpen` reads right after.
 
 What to check:
-1. Reload the extension (disable/enable) so this build is live.
+1. Reload the extension (disable/enable — should work fine now, no
+   restart needed per your confirmation that the stale-module issue is
+   resolved).
 2. `journalctl --user -f -o cat | grep -i 'dynamic-notch DEBUG'` (or
    capture afterward via `journalctl --user -b`).
 3. With the mouse away from the pill, run
-   `notify-send "Diag test 2" "body"` once.
+   `notify-send "Post-fix trace" "body"` once.
 4. Transcribe every `dynamic-notch DEBUG: ...` line that appears, in
-   order, into Notes — including if `enable() start`/`enable() end`
-   themselves don't appear (that would mean `enable()` isn't actually
-   re-running on a disable/enable cycle at all, which would be a
-   finding in itself). Do NOT restart the real GNOME Shell session to
-   test this (Alt+F2 r or logout/login) — that's a live-session action
-   and needs the human partner's own explicit go-ahead, not something to
-   do as part of a debug step. If disable/enable turns out not to be
-   reloading the code, say so in Notes and leave the restart decision to
-   the human partner.
-5. Also paste any `dynamic-notch DEBUG: enable() threw ...` line in
-   full if it appears — that's the exception text + stack directly.
+   order, into Notes. This should show exactly one of:
+   a) a thrown exception inside `_buildNotificationCard()` (the
+      `_buildNotificationCard threw: ...` line, with message + stack),
+   b) `setState('notification', ...)` logging but
+      `this._menu.open()` never being reached or not actually flipping
+      `isOpen` to true, or
+   c) everything logging clean through "after this._menu.open(),
+      isOpen=true" — in which case the bug would be purely visual/CSS
+      (menu opens per its own state but renders with no visible size),
+      which would be a different kind of fix than anything tried so far.
 
-Mark Verdict FAIL again (still diagnostic, nothing fixed yet) and put
-the full captured sequence + banner observation in Notes.
+Mark Verdict FAIL again (still diagnostic) and put the full captured
+sequence in Notes, however far it gets.
