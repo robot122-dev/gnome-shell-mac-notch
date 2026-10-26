@@ -10,3 +10,50 @@
 .dynamic-notch-pill.expanded {
     padding: 0 24px;
 }
+
+.dynamic-notch-media-card {
+    padding: 12px;
+    spacing: 12px;
+}
+
+.dynamic-notch-media-art {
+    color: #cccccc;
+}
+
+.dynamic-notch-media-info {
+    spacing: 4px;
+    min-width: 180px;
+}
+
+.dynamic-notch-media-title {
+    font-weight: bold;
+}
+
+.dynamic-notch-media-artist {
+    color: #b0b0b0;
+}
+
+.dynamic-notch-media-progress-track {
+    height: 4px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.dynamic-notch-media-progress-fill {
+    height: 4px;
+    border-radius: 2px;
+    background-color: #ffffff;
+}
+
+.dynamic-notch-media-time {
+    font-size: 0.8em;
+    color: #b0b0b0;
+}
+
+.dynamic-notch-media-controls {
+    spacing: 6px;
+}
+
+.dynamic-notch-media-button {
+    padding: 4px;
+}
