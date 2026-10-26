@@ -86,21 +86,18 @@ export default class DynamicNotchExtension extends Extension {
     }
 
     _createNotifications() {
-        console.log('dynamic-notch DEBUG: _createNotifications start');
         this._notificationMirror = new NotificationMirror(this._settings.get_boolean('suppress-banners'));
-        // Six straight diagnostic rounds showed Notch.onNotificationAdded()
-        // halting entirely when called synchronously from within this
-        // signal handler (itself nested inside the notification Source's
-        // own 'notification-added' GObject signal) — not something inside
-        // onNotificationAdded() itself, since even its very first
-        // statement after logging never ran, deferral-scheduling call
-        // included. Deferring the *entire* call via GLib.idle_add() here,
-        // one level up, runs it on a fresh call stack outside that chain.
+        // Deferring the whole onNotificationAdded() call via GLib.idle_add()
+        // one level up from where it's invoked — see lib/notch.js's
+        // globalThis.__dnDebug comment for why this is diagnosed via that
+        // channel rather than console.log here.
+        if (!globalThis.__dnDebug)
+            globalThis.__dnDebug = [];
         this._notificationAddedId = this._notificationMirror.connect('notification-added',
             (mirror, notification) => {
-                console.log(`dynamic-notch DEBUG: scheduling idle_add for onNotificationAdded, title=${notification?.title}`);
+                globalThis.__dnDebug.push(`${new Date().toISOString().slice(11, 23)} scheduling idle_add, title=${notification?.title}`);
                 GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-                    console.log(`dynamic-notch DEBUG: idle_add callback running, calling onNotificationAdded, title=${notification?.title}`);
+                    globalThis.__dnDebug.push(`${new Date().toISOString().slice(11, 23)} idle_add callback running, title=${notification?.title}`);
                     this._notch.onNotificationAdded(notification);
                     return GLib.SOURCE_REMOVE;
                 });
