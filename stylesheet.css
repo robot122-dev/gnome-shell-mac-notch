@@ -10,14 +10,7 @@
 .dynamic-notch-pill {
     height: 32px;
     padding: 0 16px;
-    border-radius: 0 0 14px 14px;
-    background-color: rgba(0, 0, 0, 0.92);
-    color: #ffffff;
-    transition: width 200ms ease-out;
-}
-
-.dynamic-notch-pill.expanded {
-    padding: 0 24px;
+    border-radius: 999px;
 }
 
 .dynamic-notch-media-card {
@@ -101,12 +94,18 @@
 
 .dynamic-notch-qs-tile {
     padding: 6px 10px;
-    border-radius: 10px;
-    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.043);
+    border: 1px solid rgba(255, 255, 255, 0.035);
 }
 
+/* Fallback only -- overridden inline the moment a theme callback lands
+ * (lib/quickSettingsProxy.js's setQsAccentRgb(), driven by
+ * Island.applyTheme()); kept low-alpha here too so an unthemed tile isn't
+ * a jarring solid blue if JS somehow hasn't run yet. */
 .dynamic-notch-qs-tile-on {
-    background-color: rgba(53, 132, 228, 0.6);
+    background-color: rgba(53, 132, 228, 0.16);
+    border-color: rgba(53, 132, 228, 0.22);
 }
 
 .dynamic-notch-qs-tile-box {

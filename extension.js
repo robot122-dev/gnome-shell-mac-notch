@@ -8,7 +8,7 @@ import St from 'gi://St';
 
 import {Island} from './lib/island.js';
 import {Notch} from './lib/notch.js';
-import {buildQuickSettingsSection} from './lib/quickSettingsProxy.js';
+import {buildQuickSettingsSection, resetMenuToggleAncestor} from './lib/quickSettingsProxy.js';
 import {
     buildClockLabel, buildCoreStatusGlyphs, buildKeyboardGlyph, buildTrayIndicatorProxy,
     getExtraTrayIndicators,
@@ -68,7 +68,6 @@ export default class DynamicNotchExtension extends Extension {
         const settings = this.getSettings();
         this._settings = settings;
 
-        Main.panel.hide();
         this._island = new Island(settings);
         this._island.setQuickSettingsContent(buildQuickSettingsSection());
         // The real Quick Settings grid populates asynchronously (its own
@@ -120,12 +119,28 @@ export default class DynamicNotchExtension extends Extension {
         } catch (e) {
             console.error(`dynamic-notch: enable() failed past _syncMedia/_syncNotifications: ${e}\n${e.stack}`);
         }
+
+        // Hidden last, only once every constructor/builder call above that
+        // can throw has already succeeded (Finding C2) -- any of them
+        // throwing with this first, as it used to be, would leave the user
+        // with no panel and a half-enabled extension, and GNOME Shell will
+        // likely mark the extension errored without ever calling disable()
+        // to restore it.
+        Main.panel.hide();
     }
 
     disable() {
         for (const id of this._settingsChangedIds)
             this._settings.disconnect(id);
         this._settingsChangedIds = null;
+
+        // Restores the real Quick Settings internals C1's menu-toggle fix
+        // may have touched (Main.panel.statusArea.quickSettings.menu's own
+        // actor/_boxPointer visibility), regardless of whether a flyout was
+        // left open -- must run before this._island is destroyed below,
+        // since quickSettingsProxy.js reaches the real menu through Main
+        // directly, not through the (about to be nulled) island/proxies.
+        resetMenuToggleAncestor();
 
         // Catch-up listener is on a real Shell object, not our own actor —
         // it doesn't auto-disconnect on our destruction. Only still set if
