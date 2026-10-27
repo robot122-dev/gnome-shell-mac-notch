@@ -13,9 +13,21 @@
     border-radius: 999px;
 }
 
+/* Dark-mode defaults for the media card and the volume/neutral-tile family
+ * below -- the approved mockup's own computed CSS, read via devtools (not
+ * estimated); light-mode equivalents are applied as a JS inline-style
+ * override (lib/notch.js, lib/quickSettingsProxy.js) because the mockup's
+ * expanded popup was only ever shown in dark mode, same reasoning as the
+ * panel in lib/island.js's applyTheme().
+ * shortcut: no backdrop-filter/blur here -- St's CSS engine doesn't support
+ * it; a real blur would need a Shell.BlurEffect applied programmatically,
+ * out of scope for this color/shape-matching task. */
 .dynamic-notch-media-card {
     padding: 12px;
     spacing: 12px;
+    border-radius: 16px;
+    background-color: rgba(255, 255, 255, 0.067);
+    border: 1px solid rgba(255, 255, 255, 0.055);
 }
 
 .dynamic-notch-media-art {
@@ -137,6 +149,9 @@
 .dynamic-notch-qs-slider {
     spacing: 8px;
     padding: 4px 10px;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, 0.043);
+    border: 1px solid rgba(255, 255, 255, 0.035);
 }
 
 .dynamic-notch-clock-label {
