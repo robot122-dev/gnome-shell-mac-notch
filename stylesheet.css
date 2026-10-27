@@ -154,6 +154,26 @@
     border: 1px solid rgba(255, 255, 255, 0.035);
 }
 
+/* Round footer buttons (Settings / Lock / Power): same neutral surface as the
+ * tiles above, right-aligned. */
+.dynamic-notch-qs-footer-row {
+    spacing: 8px;
+    padding-top: 4px;
+}
+
+.dynamic-notch-qs-footer-button {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.043);
+    border: 1px solid rgba(255, 255, 255, 0.035);
+}
+
+.dynamic-notch-qs-footer-icon {
+    icon-size: 16px;
+    -st-icon-style: symbolic;
+}
+
 .dynamic-notch-clock-label {
     font-weight: bold;
     padding: 0 4px;
