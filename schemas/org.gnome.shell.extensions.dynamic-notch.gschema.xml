@@ -12,7 +12,7 @@
       <description>Show notifications in the notch pill.</description>
     </key>
     <key type="b" name="suppress-banners">
-      <default>false</default>
+      <default>true</default>
       <summary>Suppress default banners</summary>
       <description>Hide the stock GNOME notification banners while the pill is active.</description>
     </key>

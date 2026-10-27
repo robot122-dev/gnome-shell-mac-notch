@@ -44,9 +44,10 @@ adds a few of its own:
   behavior (via `Main.layoutManager`'s `trackFullscreen` chrome option).
 - **Preferences**: an Adwaita preferences window
   (`gnome-extensions prefs dynamic-notch@local`) with three independent
-  toggles — Media, Notifications, and Suppress default banners (off by
-  default, so installing the extension doesn't change existing
-  notification behavior unless you opt in) — plus an "Idle row layout"
+  toggles — Media, Notifications, and Suppress default banners (on by
+  default, since the island is the primary notification surface now —
+  turn it off to keep seeing the stock GNOME banners alongside it) — plus
+  an "Idle row layout"
   group listing all four idle-row modules (Clock, Status icons, Keyboard
   layout, Tray icons), each with up/down buttons to reorder it and a
   switch to show/hide it. These settings apply live, without needing to
