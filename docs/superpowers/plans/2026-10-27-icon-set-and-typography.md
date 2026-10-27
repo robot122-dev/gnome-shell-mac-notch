@@ -15,7 +15,7 @@
 - Work on `master` directly; no worktree/branch/PR.
 - Test ONLY in a nested shell (`dbus-run-session -- gnome-shell --nested --wayland --unsafe-mode`, `GSETTINGS_BACKEND=memory` or an isolated keyfile). Never run gsettings/dconf/gdbus/xdotool/pkill against the real session; kill the nested shell by exact PID. Never restart or touch the real gnome-shell.
 - Never reparent a real GNOME widget; never reimplement system state logic; proxy-and-bind only; every connection on a real object tied to the proxy via `connectObject`.
-- `enable()`/`disable()` fully reversible, zero leaked connections; the icon search path must be removed again on disable and never registered twice.
+- `enable()`/`disable()` fully reversible, zero leaked connections. (Task 1 found GNOME 46 exposes no icon-theme search path to extensions; our icons are loaded as `Gio.FileIcon` on `icons/dn-<name>-symbolic.svg`, which St recolours like themed symbolic icons — nothing is registered, nothing to undo.)
 - Icon style (from the mockup): 24x24 grid, line style, stroke 1.65, round caps and joins, no fills, rounded-rect geometry. File naming: `icons/dn-<name>-symbolic.svg`.
 - Typography (from the mockup, Inter family): font stack `Inter, "Ubuntu Sans", Cantarell, sans-serif`; clock 13px/600, tracking +0.13px; workspace counter 9px/700; language badge 8px/700, tracking +0.32px; media title 11px/700; media artist 9px/400; tile label 8px/600; uppercase micro-labels 8-9px/700, tracking +0.3..+0.7px; large titles 600 with negative tracking. Inter is NOT installed on the host (Ubuntu Sans is); do not ship or install fonts.
 - Tile titles/subtitles stay bound to the real items (localized); only their typography changes.
@@ -26,7 +26,7 @@
 - A real icon name we have no icon for (or a gicon that is not themed, e.g. an app icon) must still render the real icon — never blank. Test: `mapIcon('unknown-symbolic') === null`; live: pass-through shown.
 - State changes after build (mute, airplane mode, Wi-Fi level, battery level) must swap the glyph live, in both directions, with no rebuild.
 - Light theme: our icons must stay legible (recoloured by `color`, `dynamic-notch-light` ink), including "on" accent tiles; dark too.
-- Icon search path registered exactly once across 3x disable/enable and removed on disable; no leaked handlers on real items after N rebuilds of the Quick Settings section (existing rebuild-on-visibility mechanism).
+- No leaked handlers on real items after 3x disable/enable and N rebuilds of the Quick Settings section (existing rebuild-on-visibility mechanism); St's texture cache keys icons by path, so an edited SVG shows only after a shell restart (development note, not a defect).
 - Outlined icons must stay crisp at the sizes used (14-21px): check 14px, 16px, 18px in screenshots.
 
 ---
@@ -60,16 +60,17 @@
 **Interfaces:**
 - Consumes: `icons/INVENTORY.md` from Task 1 (real name -> our name).
 - Produces:
-  - `export function mapIcon(name: string|null|undefined): string|null` — our themed icon name (`'dn-wifi-symbolic'`) or `null` when unmapped. Pure; table-driven from INVENTORY.md.
+  - `export function mapIcon(name: string|null|undefined): string|null` — our icon name as used in INVENTORY.md (without the `dn-` prefix and `-symbolic` suffix, e.g. `'wifi'`) or `null` when unmapped; handles the wildcard families INVENTORY.md states (e.g. signal levels, volume levels, battery levels). Pure; table-driven from INVENTORY.md.
+  - `export function ourGicon(name: string): Gio.FileIcon` — `new Gio.FileIcon({file})` for `<extension dir>/icons/dn-<name>-symbolic.svg`; resolve the directory from `import.meta.url` (`GLib.Uri.resolve_relative(import.meta.url, '../icons/', GLib.UriFlags.NONE)` from `lib/`). Cache one FileIcon per name.
   - `export function iconNameOf(iconName: string|null|undefined, gicon: Gio.Icon|null|undefined): string|null` — the real icon's name: `iconName` if set, else `gicon.names[0]` when `gicon` is a `Gio.ThemedIcon`, else `null` (FileIcon/EmojiIcon/app icons -> `null`).
-  - `export function bindMappedIcon(source: GObject.Object, proxyIcon: St.Icon): void` — keeps `proxyIcon` in sync with `source`'s `icon-name`/`gicon`: when `mapIcon(iconNameOf(...))` hits, set `proxyIcon.icon_name` to ours and clear `gicon`; otherwise mirror the real `gicon`/`icon-name` unchanged. Initial sync immediately; live updates via `source.connectObject('notify::icon-name', ..., 'notify::gicon', ..., proxyIcon)` (lifetime-tied, no bare connect).
+  - `export function bindMappedIcon(source: GObject.Object, proxyIcon: St.Icon): void` — keeps `proxyIcon` in sync with `source`'s `icon-name`/`gicon`: when `mapIcon(iconNameOf(...))` hits, set `proxyIcon.gicon = ourGicon(name)` (not `icon_name`) and clear `icon_name`; otherwise mirror the real `gicon`/`icon-name` unchanged. Initial sync immediately; live updates via `source.connectObject('notify::icon-name', ..., 'notify::gicon', ..., proxyIcon)` (lifetime-tied, no bare connect).
 
 - [ ] **Step 1: Write the failing tests** in `tests/icons.test.js` (run with `gjs -m`): `mapIcon` returns our name for every row of the table (generate the cases from the table), `mapIcon('totally-unknown-symbolic') === null`, `mapIcon(null) === null`, `iconNameOf('foo', null) === 'foo'`, `iconNameOf(null, new Gio.ThemedIcon({name: 'bar'})) === 'bar'`, `iconNameOf(null, new Gio.FileIcon({file: ...})) === null`, `iconNameOf(null, null) === null`.
 - [ ] **Step 2: Run to verify failure** — `gjs -m tests/icons.test.js` fails (module missing).
 - [ ] **Step 3: Implement `lib/icons.js`** with the table from `icons/INVENTORY.md`. Keep it pure (no St/Shell imports) so it loads under plain gjs.
 - [ ] **Step 4: Run to verify the tests pass.**
 - [ ] **Step 5: Implement `bindMappedIcon`** (in `lib/icons.js` if it can stay free of St imports at module load via the existing deferred-import style; otherwise next to the proxies — follow `quickSettingsProxy.js`'s existing pattern) and replace the `bind_property('gicon'|'icon-name', ...)` pairs in `buildCoreStatusGlyphs`, `buildTrayIndicatorProxy`, `buildToggleProxy`, `buildSliderProxy`, `buildMenuToggleProxy` and the footer proxies with it. Switch our own hardcoded names (`lib/notch.js` media controls and art placeholder, tray fallback `application-x-executable-symbolic`) directly to our names.
-- [ ] **Step 6: Live-verify** (nested shell, dark and light, screenshots): idle row glyphs, expanded popup tiles/slider/footer/media card all show our icons; toggle mute and Night Light/Dark Style via the real items and watch the glyph swap; confirm an unmapped real icon (e.g. a third-party tray icon, the Settings app gicon if it stays a gicon) still renders the real one; 3x disable/enable and N rebuilds: handler counts on real items return to baseline, search path registered once.
+- [ ] **Step 6: Live-verify** (nested shell, dark and light, screenshots): idle row glyphs, expanded popup tiles/slider/footer/media card all show our icons; toggle mute and Night Light/Dark Style via the real items and watch the glyph swap; confirm an unmapped real icon (e.g. a third-party tray icon, the Settings app gicon if it stays a gicon) still renders the real one; 3x disable/enable and N rebuilds: handler counts on real items return to baseline.
 - [ ] **Step 7: Run the unit suite and commit** (`feat: map real GNOME icons to the island icon set`).
 
 ---
