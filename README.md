@@ -179,3 +179,13 @@ testable live; this is noise, not a failure.
   until the next disable/enable cycle. This is a deliberate, documented
   trade-off (continuous live reconciliation of the real grid/status area
   was ruled out of scope for this build), not a bug.
+- `suppress-banners` can't catch a notification *update* that reuses the
+  same id (apps that reissue a progress/count notification with the same
+  `replaces-id`, e.g. a download tracker). GNOME's own message tray resets
+  that notification's internal "already shown" flag the moment it's
+  updated, through a path its own permanently-connected listener reacts to
+  synchronously before this extension — or any other extension — ever
+  gets a chance to intervene. Fixing it would mean reimplementing or
+  monkey-patching GNOME's own notification/message-tray logic, which is
+  out of scope here. A plain one-shot notification (the common case) is
+  unaffected.
