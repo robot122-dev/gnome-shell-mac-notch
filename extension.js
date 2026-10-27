@@ -4,12 +4,40 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import St from 'gi://St';
+
 import {Island} from './lib/island.js';
 import {Notch} from './lib/notch.js';
 import {buildQuickSettingsSection} from './lib/quickSettingsProxy.js';
+import {
+    buildClockLabel, buildCoreStatusGlyphs, buildKeyboardGlyph, getExtraTrayIndicators,
+} from './lib/panelIndicatorProxy.js';
 import {ThemeWatcher} from './lib/theme.js';
 import {MediaSource} from './lib/mediaSource.js';
 import {NotificationMirror} from './lib/notificationMirror.js';
+
+/**
+ * Builds the idle row shown on the collapsed pill: clock, core status
+ * glyphs (network/volume/etc.), keyboard-layout glyph (if more than one
+ * input source is configured), and any extra tray icons (AppIndicators,
+ * VPN clients, ...) reparented in directly — unlike the core roles, their
+ * shape isn't known ahead of time, so there's nothing to proxy.
+ * @returns {St.BoxLayout}
+ */
+function buildIdleRow() {
+    const row = new St.BoxLayout({style_class: 'dynamic-notch-idle-row'});
+    row.add_child(buildClockLabel());
+    for (const glyph of buildCoreStatusGlyphs())
+        row.add_child(glyph);
+    const keyboardGlyph = buildKeyboardGlyph();
+    if (keyboardGlyph)
+        row.add_child(keyboardGlyph);
+    for (const indicator of getExtraTrayIndicators()) {
+        indicator.get_parent()?.remove_child(indicator);
+        row.add_child(indicator);
+    }
+    return row;
+}
 
 export default class DynamicNotchExtension extends Extension {
     enable() {
@@ -19,6 +47,7 @@ export default class DynamicNotchExtension extends Extension {
         Main.panel.hide();
         this._island = new Island(settings);
         this._island.setQuickSettingsContent(buildQuickSettingsSection());
+        this._island.setIdleContent(buildIdleRow());
         this._notch = new Notch(this._island, settings);
         this._themeWatcher = new ThemeWatcher(
             (hex, isDark) => this._island.applyTheme(hex, isDark));
