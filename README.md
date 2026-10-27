@@ -19,7 +19,9 @@ adds a few of its own:
   tile forwards activation to the real Quick Settings item and mirrors its
   visual state one-way, so it can never desync from the real toggle no
   matter how it's clicked; a menu-backed tile (e.g. the network hero tile)
-  opens the **real** native flyout rather than reimplementing it.
+  opens the **real** native flyout rather than reimplementing it. A footer
+  row of round Settings / Lock / Power buttons proxies GNOME's own items
+  the same way (Power opens the real power-off/restart/log-out flyout).
 - **Media**: while any MPRIS player (Spotify, browsers, VLC, mpv, etc.) is
   playing, the island shows a "now playing" card — art placeholder, title,
   artist, progress, and play/pause/previous/next controls that act on the
@@ -71,19 +73,20 @@ Non-goals), so a future reader isn't surprised they're missing:
 
 ## Install
 
-```bash
-unzip dynamic-notch@local.shell-extension.zip -d ~/.local/share/gnome-shell/extensions/dynamic-notch@local
-gnome-extensions enable dynamic-notch@local
-```
-
-Or build the zip from this source tree and install it via the GNOME
-Extensions app (`Install from file…`) or the CLI:
+Build the zip from the current source tree (always rebuild it after pulling
+changes — an old zip lying around will install a stale, possibly broken
+build) and install it via the GNOME Extensions app (`Install from file…`) or
+the CLI:
 
 ```bash
 glib-compile-schemas schemas/
 zip -r dynamic-notch@local.shell-extension.zip metadata.json extension.js prefs.js stylesheet.css lib schemas/*.xml schemas/gschemas.compiled
-gnome-extensions install dynamic-notch@local.shell-extension.zip
+gnome-extensions install --force dynamic-notch@local.shell-extension.zip
 ```
+
+(Equivalently, copy those same files — `metadata.json extension.js prefs.js
+stylesheet.css lib/ schemas/` with the compiled schema — into
+`~/.local/share/gnome-shell/extensions/dynamic-notch@local/`.)
 
 **After installing, GNOME Shell needs to pick up the new extension once:**
 restart the Shell (X11: `Alt+F2`, type `r`, Enter) or log out and back in
@@ -149,7 +152,7 @@ instead.
 ## Unit tests
 
 Pure logic (time/metadata formatting, accent-color mapping, module-order
-merging, the two Shell-independent classifier/role functions, no
+merging, the Shell-independent classifier/layout/role functions, no
 Shell/St/Clutter imports otherwise) has a `gjs` ES-module test suite:
 
 ```bash
@@ -169,16 +172,17 @@ testable live; this is noise, not a failure.
   events, so it can look frozen between them on a long-running track. This
   mirrors the data the system actually publishes rather than polling for
   it, per the "no polling" design decision.
-- The Quick Settings proxy section and the idle row's tray-icon glyphs are
-  both built once, from a snapshot of the real objects taken at
-  `enable()` time (with one scoped, one-time catch-up rebuild for Quick
-  Settings' own asynchronous grid population, so a Shell-restart-time
-  `enable()` doesn't just see a near-empty grid). An indicator that
-  registers even later than that catch-up — for example from a
-  third-party extension that itself loads after this one — won't appear
-  until the next disable/enable cycle. This is a deliberate, documented
-  trade-off (continuous live reconciliation of the real grid/status area
-  was ruled out of scope for this build), not a bug.
+- The Quick Settings tiles follow the real Quick Settings items'
+  visibility: a tile only exists while GNOME itself shows that item (no
+  Wi-Fi tile without a Wi-Fi device, …). GNOME fills those items in
+  asynchronously after login, so the whole Quick Settings section is
+  rebuilt (once per burst) whenever any real item's visibility changes or
+  an item is added/removed — which also makes hot-plugged hardware appear.
+  A rebuild closes a real flyout that was open from one of the old tiles.
+- The idle row's tray-icon glyphs are built once, from a snapshot of the
+  real status area taken at `enable()` time. An indicator that registers
+  later — for example from a third-party extension that itself loads after
+  this one — won't appear until the next disable/enable cycle.
 - `suppress-banners` can't catch a notification *update* that reuses the
   same id (apps that reissue a progress/count notification with the same
   `replaces-id`, e.g. a download tracker). GNOME's own message tray resets

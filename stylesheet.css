@@ -15,10 +15,9 @@
 
 /* Dark-mode defaults for the media card and the volume/neutral-tile family
  * below -- the approved mockup's own computed CSS, read via devtools (not
- * estimated); light-mode equivalents are applied as a JS inline-style
- * override (lib/notch.js, lib/quickSettingsProxy.js) because the mockup's
- * expanded popup was only ever shown in dark mode, same reasoning as the
- * panel in lib/island.js's applyTheme().
+ * estimated). Light-mode equivalents are the `.dynamic-notch-light` rules at
+ * the end of this file (class toggled on the popup box by Island.applyTheme(),
+ * so a live theme flip restyles everything already built).
  * shortcut: no backdrop-filter/blur here -- St's CSS engine doesn't support
  * it; a real blur would need a Shell.BlurEffect applied programmatically,
  * out of scope for this color/shape-matching task. */
@@ -185,4 +184,37 @@
 
 .dynamic-notch-keyboard-glyph-label {
     font-size: 0.85em;
+}
+
+/* Light mode: same alphas as the dark whites above, tinted with the light
+ * panel's ink rgb(41, 40, 37) (the mockup's popup was only shown dark). */
+.dynamic-notch-light .dynamic-notch-qs-tile,
+.dynamic-notch-light .dynamic-notch-qs-slider,
+.dynamic-notch-light .dynamic-notch-qs-footer-button {
+    background-color: rgba(41, 40, 37, 0.043);
+    border-color: rgba(41, 40, 37, 0.035);
+}
+
+.dynamic-notch-light .dynamic-notch-media-card {
+    background-color: rgba(41, 40, 37, 0.067);
+    border-color: rgba(41, 40, 37, 0.055);
+}
+
+.dynamic-notch-light .dynamic-notch-media-progress-track {
+    background-color: rgba(41, 40, 37, 0.2);
+}
+
+.dynamic-notch-light .dynamic-notch-media-progress-fill {
+    background-color: rgb(41, 40, 37);
+}
+
+/* >= 5:1 on the light panel even over a black wallpaper (dark greys above
+ * are ~2:1 there). */
+.dynamic-notch-light .dynamic-notch-media-artist,
+.dynamic-notch-light .dynamic-notch-media-time,
+.dynamic-notch-light .dynamic-notch-notification-body,
+.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle,
+.dynamic-notch-light .dynamic-notch-media-art,
+.dynamic-notch-light .dynamic-notch-notification-icon {
+    color: #5e5c58;
 }
