@@ -77,7 +77,7 @@ export default class DynamicNotchExtension extends Extension {
         // module's stale dark default.
         this._themeWatcher = new ThemeWatcher(
             (hex, isDark) => this._island.applyTheme(hex, isDark));
-        this._island.setQuickSettingsContent(buildQuickSettingsSection());
+        this._island.setQuickSettingsContent(buildQuickSettingsSection(() => this._island.close()));
         // The real Quick Settings grid populates asynchronously (its own
         // constructor's _setupIndicators().catch(...)); if enable() runs
         // before that finishes (plausible right after a Shell restart),
@@ -98,7 +98,7 @@ export default class DynamicNotchExtension extends Extension {
             this._qsGridCatchupId = null;
             this._qsGridCatchupIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
                 this._qsGridCatchupIdleId = null;
-                this._island.setQuickSettingsContent(buildQuickSettingsSection());
+                this._island.setQuickSettingsContent(buildQuickSettingsSection(() => this._island.close()));
                 return GLib.SOURCE_REMOVE;
             });
         });
