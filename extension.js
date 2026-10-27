@@ -6,6 +6,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {Island} from './lib/island.js';
 import {Notch} from './lib/notch.js';
+import {buildQuickSettingsSection} from './lib/quickSettingsProxy.js';
 import {ThemeWatcher} from './lib/theme.js';
 import {MediaSource} from './lib/mediaSource.js';
 import {NotificationMirror} from './lib/notificationMirror.js';
@@ -17,6 +18,7 @@ export default class DynamicNotchExtension extends Extension {
 
         Main.panel.hide();
         this._island = new Island(settings);
+        this._island.setQuickSettingsContent(buildQuickSettingsSection());
         this._notch = new Notch(this._island, settings);
         this._themeWatcher = new ThemeWatcher(
             (hex, isDark) => this._island.applyTheme(hex, isDark));

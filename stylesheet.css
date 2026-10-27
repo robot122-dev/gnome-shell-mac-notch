@@ -84,3 +84,58 @@
 .dynamic-notch-notification-body {
     color: #b0b0b0;
 }
+
+.dynamic-notch-qs-section {
+    spacing: 8px;
+    padding: 8px 12px 12px;
+}
+
+.dynamic-notch-qs-icon-row,
+.dynamic-notch-qs-menu-row {
+    spacing: 8px;
+}
+
+.dynamic-notch-qs-slider-row {
+    spacing: 6px;
+}
+
+.dynamic-notch-qs-tile {
+    padding: 6px 10px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.dynamic-notch-qs-tile-on {
+    background-color: rgba(53, 132, 228, 0.6);
+}
+
+.dynamic-notch-qs-tile-box {
+    spacing: 8px;
+}
+
+.dynamic-notch-qs-tile-icon {
+    icon-size: 20px;
+}
+
+.dynamic-notch-qs-tile-label,
+.dynamic-notch-qs-tile-subtitle {
+    font-size: 0.85em;
+}
+
+.dynamic-notch-qs-hero {
+    padding: 10px 14px;
+}
+
+.dynamic-notch-qs-hero .dynamic-notch-qs-tile-label {
+    font-weight: bold;
+    font-size: 1em;
+}
+
+.dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle {
+    color: #b0b0b0;
+}
+
+.dynamic-notch-qs-slider {
+    spacing: 8px;
+    padding: 4px 10px;
+}

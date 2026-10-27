@@ -1,5 +1,5 @@
 // tests/quickSettingsProxy.test.js
-import {isSimpleToggle} from '../lib/quickSettingsProxy.js';
+import {classifyItem} from '../lib/quickSettingsProxy.js';
 
 function assertEqual(actual, expected, label) {
     if (actual !== expected && JSON.stringify(actual) !== JSON.stringify(expected))
@@ -7,9 +7,6 @@ function assertEqual(actual, expected, label) {
     print(`PASS ${label}`);
 }
 
-assertEqual(isSimpleToggle({has_menu: false, slider: undefined}), true,
-    'isSimpleToggle: plain toggle');
-assertEqual(isSimpleToggle({has_menu: true, slider: undefined}), false,
-    'isSimpleToggle: menu toggle excluded');
-assertEqual(isSimpleToggle({has_menu: false, slider: {}}), false,
-    'isSimpleToggle: slider excluded');
+assertEqual(classifyItem({has_menu: false, slider: undefined}), 'toggle', 'classifyItem toggle');
+assertEqual(classifyItem({has_menu: false, slider: {}}), 'slider', 'classifyItem slider');
+assertEqual(classifyItem({has_menu: true, slider: undefined}), 'menu-toggle', 'classifyItem menu-toggle');
