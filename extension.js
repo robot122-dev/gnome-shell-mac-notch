@@ -69,6 +69,14 @@ export default class DynamicNotchExtension extends Extension {
         this._settings = settings;
 
         this._island = new Island(settings);
+        // Constructed before the first buildQuickSettingsSection(): its
+        // constructor synchronously pushes the real color-scheme/accent
+        // into applyTheme() -> setThemeIsDark()/setQsAccentRgb(), which the
+        // QS tiles/sliders read once at build time and never live-retheme.
+        // Built any later, a fresh light-mode enable() would bake in the
+        // module's stale dark default.
+        this._themeWatcher = new ThemeWatcher(
+            (hex, isDark) => this._island.applyTheme(hex, isDark));
         this._island.setQuickSettingsContent(buildQuickSettingsSection());
         // The real Quick Settings grid populates asynchronously (its own
         // constructor's _setupIndicators().catch(...)); if enable() runs
@@ -96,9 +104,6 @@ export default class DynamicNotchExtension extends Extension {
         });
         this._island.setIdleContent(buildIdleRow(settings));
         this._notch = new Notch(this._island, settings);
-        this._themeWatcher = new ThemeWatcher(
-            (hex, isDark) => this._island.applyTheme(hex, isDark));
-
         this._mediaSource = null;
         this._mediaChangedId = null;
         this._notificationMirror = null;
