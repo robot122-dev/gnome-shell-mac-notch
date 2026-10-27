@@ -10,7 +10,8 @@ import {Island} from './lib/island.js';
 import {Notch} from './lib/notch.js';
 import {buildQuickSettingsSection} from './lib/quickSettingsProxy.js';
 import {
-    buildClockLabel, buildCoreStatusGlyphs, buildKeyboardGlyph, getExtraTrayIndicators,
+    buildClockLabel, buildCoreStatusGlyphs, buildKeyboardGlyph, buildTrayIndicatorProxy,
+    getExtraTrayIndicators,
 } from './lib/panelIndicatorProxy.js';
 import {ThemeWatcher} from './lib/theme.js';
 import {MediaSource} from './lib/mediaSource.js';
@@ -19,9 +20,10 @@ import {NotificationMirror} from './lib/notificationMirror.js';
 /**
  * Builds the idle row shown on the collapsed pill: clock, core status
  * glyphs (network/volume/etc.), keyboard-layout glyph (if more than one
- * input source is configured), and any extra tray icons (AppIndicators,
- * VPN clients, ...) reparented in directly — unlike the core roles, their
- * shape isn't known ahead of time, so there's nothing to proxy.
+ * input source is configured), and a small proxy glyph per extra tray
+ * indicator (AppIndicators, VPN clients, ...) — proxy-and-bind only, never
+ * reparenting the real indicator actors out of their original parent in
+ * Main.panel.
  * @returns {St.BoxLayout}
  */
 function buildIdleRow() {
@@ -32,10 +34,8 @@ function buildIdleRow() {
     const keyboardGlyph = buildKeyboardGlyph();
     if (keyboardGlyph)
         row.add_child(keyboardGlyph);
-    for (const indicator of getExtraTrayIndicators()) {
-        indicator.get_parent()?.remove_child(indicator);
-        row.add_child(indicator);
-    }
+    for (const indicator of getExtraTrayIndicators())
+        row.add_child(buildTrayIndicatorProxy(indicator));
     return row;
 }
 
