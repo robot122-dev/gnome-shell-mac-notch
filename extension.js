@@ -71,6 +71,30 @@ export default class DynamicNotchExtension extends Extension {
         Main.panel.hide();
         this._island = new Island(settings);
         this._island.setQuickSettingsContent(buildQuickSettingsSection());
+        // The real Quick Settings grid populates asynchronously (its own
+        // constructor's _setupIndicators().catch(...)); if enable() runs
+        // before that finishes (plausible right after a Shell restart),
+        // the snapshot above is near-empty. One-time catch-up: rebuild
+        // once more after the grid's first 'child-added' after enable(),
+        // then disconnect — not full live reconciliation, which stays out
+        // of scope.
+        // shortcut: the rebuild is deferred one idle tick (GLib.idle_add)
+        // rather than done inline in the signal handler, because
+        // _setupIndicators() adds all of its items synchronously, in one
+        // burst, right after its own awaits resolve — reacting inline to
+        // the FIRST 'child-added' would re-snapshot mid-burst (confirmed
+        // live, see task report) and still miss most items. Deferring to
+        // idle lets that whole burst finish first.
+        const qsGrid = Main.panel.statusArea.quickSettings.menu._grid;
+        this._qsGridCatchupId = qsGrid.connect('child-added', () => {
+            qsGrid.disconnect(this._qsGridCatchupId);
+            this._qsGridCatchupId = null;
+            this._qsGridCatchupIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                this._qsGridCatchupIdleId = null;
+                this._island.setQuickSettingsContent(buildQuickSettingsSection());
+                return GLib.SOURCE_REMOVE;
+            });
+        });
         this._island.setIdleContent(buildIdleRow(settings));
         this._notch = new Notch(this._island, settings);
         this._themeWatcher = new ThemeWatcher(
@@ -102,6 +126,18 @@ export default class DynamicNotchExtension extends Extension {
         for (const id of this._settingsChangedIds)
             this._settings.disconnect(id);
         this._settingsChangedIds = null;
+
+        // Catch-up listener is on a real Shell object, not our own actor —
+        // it doesn't auto-disconnect on our destruction. Only still set if
+        // the one-time rebuild never fired before disable().
+        if (this._qsGridCatchupId) {
+            Main.panel.statusArea.quickSettings.menu._grid.disconnect(this._qsGridCatchupId);
+            this._qsGridCatchupId = null;
+        }
+        if (this._qsGridCatchupIdleId) {
+            GLib.Source.remove(this._qsGridCatchupIdleId);
+            this._qsGridCatchupIdleId = null;
+        }
 
         this._themeWatcher.destroy();
         this._themeWatcher = null;
