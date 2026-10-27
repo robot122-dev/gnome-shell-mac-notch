@@ -1,23 +1,72 @@
 # Dynamic Notch
 
-A Mac-notch-style pill for the GNOME Shell top bar. Normally it's just a
-small decorative shape; it becomes a live surface when something is
-happening:
+Replaces the GNOME Shell top bar with a floating, Mac-notch-style **island**
+centered at the top of the screen. The stock panel (`Main.panel`) is hidden
+entirely while the extension is enabled; the island takes over its job and
+adds a few of its own:
 
+- **Idle row**: the collapsed island shows a compact status strip — clock,
+  the real status-area glyphs (network, volume, battery, night light,
+  rfkill, …), the keyboard-layout indicator (when more than one input
+  source is configured), and any extra tray icons (AppIndicators, VPN
+  clients, etc.). Each glyph is a live, read-only proxy of the real GNOME
+  indicator, and the keyboard/tray glyphs are clickable, opening the real
+  indicator's own flyout.
+- **Quick Settings, proxied**: hovering or clicking the island opens a
+  popup containing a rebuilt Quick Settings section — simple toggles
+  (dark style, airplane mode, …), the volume/brightness sliders, and
+  menu-backed tiles (network, Bluetooth, power profile, …). Every proxy
+  tile forwards activation to the real Quick Settings item and mirrors its
+  visual state one-way, so it can never desync from the real toggle no
+  matter how it's clicked; a menu-backed tile (e.g. the network hero tile)
+  opens the **real** native flyout rather than reimplementing it.
 - **Media**: while any MPRIS player (Spotify, browsers, VLC, mpv, etc.) is
-  playing, the pill shows a "now playing" card — art placeholder, title,
+  playing, the island shows a "now playing" card — art placeholder, title,
   artist, progress, and play/pause/previous/next controls that act on the
   real player.
-- **Notifications**: new notifications mirror into the pill one at a time
-  (~6s each, in order); clicking one runs its default action. Media always
-  takes priority — a playing track is never pre-empted by a queued
+- **Notifications**: new notifications mirror into the island one at a
+  time (~6s each, in order); clicking one runs its default action. Media
+  always takes priority — a playing track is never pre-empted by a queued
   notification.
-- **Preferences**: an Adwaita preferences window with three independent
+- **Theming**: the island reads the system's accent color and light/dark
+  style (`org.gnome.desktop.interface`'s `accent-color`/`color-scheme`)
+  live, and re-themes itself whenever either changes. On GNOME Shell 46
+  specifically, `accent-color` doesn't exist as a schema key yet (it
+  shipped in a later GNOME release) — the theme watcher detects this and
+  falls back to a fixed blue accent rather than crashing.
+- **Bounce-open animation**: opening the island's popup scales it in from
+  85% with an overshooting ease (`EASE_OUT_BACK`) while fading in
+  opacity; closing reverses with a quicker, non-overshooting ease. This
+  never touches the island's own permanent idle-row container, only the
+  popup content.
+- **Fullscreen behavior**: the island auto-hides whenever a window goes
+  fullscreen on its monitor, mirroring the stock panel's existing
+  behavior (via `Main.layoutManager`'s `trackFullscreen` chrome option).
+- **Preferences**: an Adwaita preferences window
+  (`gnome-extensions prefs dynamic-notch@local`) with three independent
   toggles — Media, Notifications, and Suppress default banners (off by
   default, so installing the extension doesn't change existing
-  notification behavior unless you opt in).
+  notification behavior unless you opt in) — plus an "Idle row layout"
+  group listing all four idle-row modules (Clock, Status icons, Keyboard
+  layout, Tray icons), each with up/down buttons to reorder it and a
+  switch to show/hide it. These settings apply live, without needing to
+  disable/re-enable the extension.
 
 Targets GNOME Shell 46. UUID: `dynamic-notch@local`.
+
+## What's deferred
+
+Explicitly out of scope for this build (see
+`docs/superpowers/specs/2026-10-26-dynamic-notch-panel-replacement-design.md`'s
+Non-goals), so a future reader isn't surprised they're missing:
+
+- **An AI-avatar idle/expanded state** — a pixel-art avatar reflecting
+  status/current task, raised by the human partner as a future idea. Not
+  started; would need its own design pass.
+- **Live drag-and-drop rearranging directly inside the island.** Layout
+  customization (module order/visibility) lives in the preferences window
+  only, via up/down buttons — not full drag gestures, and not editable
+  from the island itself.
 
 ## Install
 
@@ -58,33 +107,74 @@ rm -rf ~/.local/share/gnome-shell/extensions/dynamic-notch@local
 ## Development: run from source / test in a nested session
 
 For iterating on the source without touching your real session, symlink
-the repo and test inside a nested GNOME Shell (never your live session):
+the repo and test inside a nested GNOME Shell (never your live session).
+Because the island replaces the real panel and proxies real Quick
+Settings/status-area objects, the most reliable way to drive and inspect
+it is `org.gnome.Shell.Eval` over D-Bus (enabled via `--unsafe-mode`),
+rather than relying on screen-scraping a nested compositor window:
 
 ```bash
 glib-compile-schemas schemas/
 mkdir -p ~/.local/share/gnome-shell/extensions
 ln -sfn "$(pwd)" ~/.local/share/gnome-shell/extensions/dynamic-notch@local
-dbus-run-session -- gnome-shell --nested --wayland &
-sleep 6
-gnome-extensions enable dynamic-notch@local
-journalctl --user -b -n 50 _COMM=gnome-shell | grep -i dynamic-notch
+
+dbus-run-session -- sh -c \
+  'echo $DBUS_SESSION_BUS_ADDRESS > /tmp/dbus-addr.txt; \
+   exec gnome-shell --nested --wayland --unsafe-mode' \
+  > /tmp/nested-shell.log 2>&1 &
+
+export DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/dbus-addr.txt)
+gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+  --method org.gnome.Shell.Eval \
+  'global.settings.set_strv("enabled-extensions", ["dynamic-notch@local"])'
+
+# Inspect live state, e.g.:
+gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+  --method org.gnome.Shell.Eval \
+  'Main.extensionManager.lookup("dynamic-notch@local").state'
+
+grep -i "dynamic-notch\|JS ERROR" /tmp/nested-shell.log
 pkill -f "gnome-shell --nested"
 ```
 
+`enabled-extensions` and the extension's own GSettings schema are backed
+by the same dconf database your real session uses, so writes made this
+way are not isolated from your live session by default — set
+`GSETTINGS_BACKEND=memory` on the `dbus-run-session` invocation above to
+keep every setting written during a nested-session test (enabled state,
+`module-order`, `hidden-modules`, …) purely in that process's memory
+instead.
+
 ## Unit tests
 
-Pure logic (time/metadata formatting, no Shell/St/Clutter imports) has a
-plain-`gjs` test suite:
+Pure logic (time/metadata formatting, accent-color mapping, module-order
+merging, the two Shell-independent classifier/role functions, no
+Shell/St/Clutter imports otherwise) has a `gjs` ES-module test suite:
 
 ```bash
-gjs -m tests/formatting.test.js
+for f in tests/*.test.js; do gjs -m "$f" || echo "FAILED: $f"; done
 ```
 
-## Known limitation
+`panelIndicatorProxy.test.js` and `quickSettingsProxy.test.js` each log one
+expected `Gjs-Console-CRITICAL` line ("failed to load Main") when run this
+way — the rest of those files' exports need a running Shell and are only
+testable live; this is noise, not a failure.
 
-MPRIS players generally don't emit a property-change signal on every
-tick of playback position (only on play/pause/seek/track-change, per the
-MPRIS spec) — the pill's progress bar/time only updates on those events,
-so it can look frozen between them on a long-running track. This mirrors
-the data the system actually publishes rather than polling for it, per
-the "no polling" design decision.
+## Known limitations
+
+- MPRIS players generally don't emit a property-change signal on every
+  tick of playback position (only on play/pause/seek/track-change, per the
+  MPRIS spec) — the media card's progress bar/time only updates on those
+  events, so it can look frozen between them on a long-running track. This
+  mirrors the data the system actually publishes rather than polling for
+  it, per the "no polling" design decision.
+- The Quick Settings proxy section and the idle row's tray-icon glyphs are
+  both built once, from a snapshot of the real objects taken at
+  `enable()` time (with one scoped, one-time catch-up rebuild for Quick
+  Settings' own asynchronous grid population, so a Shell-restart-time
+  `enable()` doesn't just see a near-empty grid). An indicator that
+  registers even later than that catch-up — for example from a
+  third-party extension that itself loads after this one — won't appear
+  until the next disable/enable cycle. This is a deliberate, documented
+  trade-off (continuous live reconciliation of the real grid/status area
+  was ruled out of scope for this build), not a bug.
