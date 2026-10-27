@@ -16,5 +16,15 @@
       <summary>Suppress default banners</summary>
       <description>Hide the stock GNOME notification banners while the pill is active.</description>
     </key>
+    <key type="as" name="module-order">
+      <default>['clock', 'status-glyphs', 'keyboard', 'tray']</default>
+      <summary>Idle-row module order</summary>
+      <description>Order of status modules shown in the island's idle row.</description>
+    </key>
+    <key type="as" name="hidden-modules">
+      <default>[]</default>
+      <summary>Hidden idle-row modules</summary>
+      <description>Ids of idle-row modules the user has hidden.</description>
+    </key>
   </schema>
 </schemalist>

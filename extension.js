@@ -16,26 +16,50 @@ import {
 import {ThemeWatcher} from './lib/theme.js';
 import {MediaSource} from './lib/mediaSource.js';
 import {NotificationMirror} from './lib/notificationMirror.js';
+import {DEFAULT_MODULE_ORDER, mergeModuleOrder} from './lib/moduleLayout.js';
 
 /**
- * Builds the idle row shown on the collapsed pill: clock, core status
- * glyphs (network/volume/etc.), keyboard-layout glyph (if more than one
- * input source is configured), and a small proxy glyph per extra tray
- * indicator (AppIndicators, VPN clients, ...) — proxy-and-bind only, never
- * reparenting the real indicator actors out of their original parent in
- * Main.panel.
+ * Id -> list-of-actors builder for each idle-row module. 'status-glyphs' and
+ * 'tray' each return several actors (buildCoreStatusGlyphs() is already one
+ * flat bundle covering every status indicator, Task 7; the tray group is
+ * one proxy per getExtraTrayIndicators() entry) — 'clock'/'keyboard' are
+ * wrapped in a single-element array for a uniform shape. 'keyboard' returns
+ * none when buildKeyboardGlyph() is null (only one input source configured).
+ * @type {Object<string, () => Clutter.Actor[]>}
+ */
+const MODULE_BUILDERS = {
+    'clock': () => [buildClockLabel()],
+    'status-glyphs': () => buildCoreStatusGlyphs(),
+    'keyboard': () => {
+        const glyph = buildKeyboardGlyph();
+        return glyph ? [glyph] : [];
+    },
+    'tray': () => getExtraTrayIndicators().map(indicator => buildTrayIndicatorProxy(indicator)),
+};
+
+/**
+ * Builds the idle row shown on the collapsed pill, in the user-configured
+ * order (`module-order`, reconciled against DEFAULT_MODULE_ORDER via
+ * mergeModuleOrder so a new module always shows up even against an old/short
+ * saved array) and skipping modules the user hid (`hidden-modules`). Any
+ * module id with no builder in MODULE_BUILDERS is skipped defensively, same
+ * spirit as the keyboard-glyph null-skip case.
+ * @param {Gio.Settings} settings
  * @returns {St.BoxLayout}
  */
-function buildIdleRow() {
+function buildIdleRow(settings) {
     const row = new St.BoxLayout({style_class: 'dynamic-notch-idle-row'});
-    row.add_child(buildClockLabel());
-    for (const glyph of buildCoreStatusGlyphs())
-        row.add_child(glyph);
-    const keyboardGlyph = buildKeyboardGlyph();
-    if (keyboardGlyph)
-        row.add_child(keyboardGlyph);
-    for (const indicator of getExtraTrayIndicators())
-        row.add_child(buildTrayIndicatorProxy(indicator));
+    const order = mergeModuleOrder(settings.get_strv('module-order'), DEFAULT_MODULE_ORDER);
+    const hidden = settings.get_strv('hidden-modules');
+    for (const id of order) {
+        if (hidden.includes(id))
+            continue;
+        const builder = MODULE_BUILDERS[id];
+        if (!builder)
+            continue;
+        for (const actor of builder())
+            row.add_child(actor);
+    }
     return row;
 }
 
@@ -47,7 +71,7 @@ export default class DynamicNotchExtension extends Extension {
         Main.panel.hide();
         this._island = new Island(settings);
         this._island.setQuickSettingsContent(buildQuickSettingsSection());
-        this._island.setIdleContent(buildIdleRow());
+        this._island.setIdleContent(buildIdleRow(settings));
         this._notch = new Notch(this._island, settings);
         this._themeWatcher = new ThemeWatcher(
             (hex, isDark) => this._island.applyTheme(hex, isDark));
@@ -62,6 +86,8 @@ export default class DynamicNotchExtension extends Extension {
             settings.connect('changed::notifications-enabled', () => this._syncNotifications()),
             settings.connect('changed::suppress-banners', () =>
                 this._notificationMirror?.setSuppressBanners(settings.get_boolean('suppress-banners'))),
+            settings.connect('changed::module-order', () => this._island.setIdleContent(buildIdleRow(settings))),
+            settings.connect('changed::hidden-modules', () => this._island.setIdleContent(buildIdleRow(settings))),
         ];
 
         try {
