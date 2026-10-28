@@ -66,7 +66,8 @@ as-is) and sets its text in the mockup's typography: font stack
 keyboard-layout badge, bold media title over a regular artist line. Inter is
 optional and not bundled: install it system-wide to get it, otherwise the
 next available font in the stack is used (Ubuntu Sans on Ubuntu). Sizes
-follow the Shell's text scaling.
+follow the Shell's text scaling. The mockup's uppercase micro-labels are not
+reproduced, because St ignores `text-transform`.
 
 ## What's deferred
 

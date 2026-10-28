@@ -7,7 +7,7 @@
  * its own class (Island adds it) and shares the family rule; everything below
  * inherits it. Sizes are em of the Shell's 11pt base so text scaling still
  * applies: mockup ratios (clock 13 : title 11 : artist 9 : label 8), floored
- * for real-size legibility. Verified live in the nested shell: St honours
+ * at ~10px (0.7em) for real-size legibility. Verified live in the nested shell: St honours
  * font-family, font-size, font-weight (numeric) and letter-spacing, and
  * ignores `text-transform` (the mockup's uppercase micro-labels are not
  * reproduced). Family names are unquoted on purpose: St keeps only the last
@@ -38,20 +38,38 @@
  * it; a real blur would need a Shell.BlurEffect applied programmatically,
  * out of scope for this color/shape-matching task. */
 .dynamic-notch-media-card {
-    padding: 12px;
-    spacing: 12px;
+    padding: 10px;
+    spacing: 11px;
     border-radius: 16px;
     background-color: rgba(255, 255, 255, 0.067);
     border: 1px solid rgba(255, 255, 255, 0.055);
 }
 
+/* Album chip. Mockup: 145deg three-stop gradient plus an inset highlight and
+ * a drop shadow; St does two-stop gradients and one shadow, so: vertical
+ * start->end stops, drop shadow only. Same in light mode (it stands in for
+ * cover art). */
 .dynamic-notch-media-art {
-    color: #cccccc;
+    width: 41px;
+    height: 41px;
+    border-radius: 11px;
+    background-gradient-direction: vertical;
+    background-gradient-start: rgb(67, 86, 110);
+    background-gradient-end: rgb(23, 32, 45);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+}
+
+.dynamic-notch-media-art-orb {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    background-color: rgba(104, 172, 246, 0.42);
+}
+
+.dynamic-notch-media-art-icon {
+    color: rgb(231, 238, 248);
     -st-icon-style: symbolic;
-    icon-size: 24px;
-    padding: 12px;
-    border-radius: 12px;
-    background-color: rgba(255, 255, 255, 0.067);
+    icon-size: 14px;
 }
 
 /* Our own glyphs are Gio.FileIcons named *-symbolic.svg: St recolours them from
@@ -75,34 +93,49 @@
 .dynamic-notch-media-artist {
     font-size: 0.75em;
     font-weight: 400;
-    color: #b0b0b0;
+    color: rgb(153, 157, 162);
 }
 
 .dynamic-notch-media-progress-track {
-    height: 4px;
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.2);
+    height: 3px;
+    border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .dynamic-notch-media-progress-fill {
-    height: 4px;
-    border-radius: 2px;
-    background-color: #ffffff;
+    height: 3px;
+    border-radius: 9px;
+    background-color: rgb(217, 219, 222);
 }
 
 .dynamic-notch-media-time {
     font-size: 0.75em;
     font-weight: 400;
-    color: #b0b0b0;
+    color: rgb(153, 157, 162);
 }
 
 .dynamic-notch-media-controls {
-    spacing: 6px;
+    spacing: 1px;
 }
 
+/* 26px round buttons (16px glyph + 5px padding); ink inherited from the
+ * panel so light mode follows. */
 .dynamic-notch-media-button {
-    padding: 6px;
-    border-radius: 999px;
+    padding: 5px;
+    border-radius: 13px;
+}
+
+.dynamic-notch-media-button:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.dynamic-notch-media-button-primary {
+    color: rgb(11, 15, 20);
+    background-color: rgb(237, 243, 250);
+}
+
+.dynamic-notch-media-button-primary:hover {
+    background-color: #ffffff;
 }
 
 .dynamic-notch-notification-card {
@@ -142,8 +175,9 @@
 }
 
 .dynamic-notch-qs-tile {
-    padding: 6px 10px;
-    border-radius: 14px;
+    padding: 10px;
+    border-radius: 15px;
+    color: rgb(184, 187, 192);
     background-color: rgba(255, 255, 255, 0.043);
     border: 1px solid rgba(255, 255, 255, 0.035);
 }
@@ -153,6 +187,7 @@
  * Island.applyTheme()); kept low-alpha here too so an unthemed tile isn't
  * a jarring solid blue if JS somehow hasn't run yet. */
 .dynamic-notch-qs-tile-on {
+    color: rgb(238, 245, 255);
     background-color: rgba(53, 132, 228, 0.16);
     border-color: rgba(53, 132, 228, 0.22);
 }
@@ -162,54 +197,147 @@
 }
 
 .dynamic-notch-qs-tile-icon {
-    icon-size: 20px;
+    icon-size: 18px;
     -st-icon-style: symbolic;
 }
 
+/* Toggle tile (mockup `.toggle`): icon + state dot over the label. */
+.dynamic-notch-qs-toggle-box {
+    spacing: 12px;
+    min-width: 54px;
+}
+
+/* Off dot; the "on" colour and halo fill are set inline from the accent. */
+.dynamic-notch-qs-tile-halo {
+    width: 11px;
+    height: 11px;
+    border-radius: 6px;
+}
+
+.dynamic-notch-qs-tile-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    background-color: rgb(93, 98, 104);
+}
+
 .dynamic-notch-qs-tile-label {
-    font-size: 0.8em;
+    font-size: 0.75em;
     font-weight: 600;
 }
 
 .dynamic-notch-qs-tile-subtitle {
     font-size: 0.7em;
     font-weight: 400;
+    color: rgb(133, 137, 142);
 }
 
 .dynamic-notch-qs-hero {
-    padding: 10px 14px;
+    padding: 11px;
+    min-height: 44px;
+    border-radius: 16px;
+    color: rgb(248, 248, 248);
+}
+
+.dynamic-notch-qs-hero .dynamic-notch-qs-tile-box {
+    spacing: 10px;
+}
+
+/* 35px chip around a 21px glyph; accent fill + shadow set inline while on. */
+.dynamic-notch-qs-hero .dynamic-notch-qs-tile-chip {
+    padding: 7px;
+    border-radius: 11px;
+    background-color: rgba(255, 255, 255, 0.067);
+}
+
+.dynamic-notch-qs-hero .dynamic-notch-qs-tile-icon {
+    icon-size: 21px;
+}
+
+.dynamic-notch-qs-hero.dynamic-notch-qs-tile-on .dynamic-notch-qs-tile-chip {
+    color: #ffffff;
 }
 
 .dynamic-notch-qs-hero .dynamic-notch-qs-tile-label {
-    font-size: 0.9em;
+    font-size: 0.85em;
+    font-weight: 700;
     letter-spacing: -0.15px;
 }
 
 .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle {
-    color: #b0b0b0;
+    color: rgb(168, 184, 203);
 }
 
+.dynamic-notch-qs-tile-chevron {
+    font-size: 1.2em;
+    color: rgb(154, 183, 217);
+}
+
+/* Volume/brightness row (mockup `.volume-row`). */
 .dynamic-notch-qs-slider {
-    spacing: 8px;
-    padding: 4px 10px;
+    spacing: 9px;
+    padding: 0 13px;
+    min-height: 45px;
     border-radius: 14px;
     background-color: rgba(255, 255, 255, 0.043);
-    border: 1px solid rgba(255, 255, 255, 0.035);
 }
 
-/* Round footer buttons (Settings / Lock / Power): same neutral surface as the
- * tiles above, right-aligned. */
+.dynamic-notch-qs-slider-icon {
+    icon-size: 18px;
+    -st-icon-style: symbolic;
+}
+
+.dynamic-notch-qs-slider-track {
+    min-width: 160px;
+    height: 13px;
+}
+
+.dynamic-notch-qs-slider-bar,
+.dynamic-notch-qs-slider-fill {
+    height: 5px;
+    border-radius: 10px;
+}
+
+.dynamic-notch-qs-slider-bar {
+    background-color: rgba(255, 255, 255, 0.15);
+}
+
+/* Fill colour and thumb border colour are the accent, set inline. */
+.dynamic-notch-qs-slider-thumb {
+    width: 9px;
+    height: 9px;
+    border: 2px solid rgb(53, 132, 228);
+    border-radius: 7px;
+    background-color: rgb(243, 247, 251);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+
+.dynamic-notch-qs-slider-value {
+    font-size: 0.7em;
+    min-width: 16px;
+    text-align: right;
+    color: rgb(149, 153, 157);
+}
+
+/* Round footer buttons (Settings / Lock / Power), right-aligned under a
+ * hairline (mockup `.utilities`). */
 .dynamic-notch-qs-footer-row {
-    spacing: 8px;
-    padding-top: 4px;
+    spacing: 7px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.055);
 }
 
 .dynamic-notch-qs-footer-button {
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.043);
-    border: 1px solid rgba(255, 255, 255, 0.035);
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    color: rgb(165, 168, 172);
+    background-color: rgba(255, 255, 255, 0.055);
+}
+
+.dynamic-notch-qs-footer-button:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.1);
 }
 
 .dynamic-notch-qs-footer-icon {
@@ -237,10 +365,66 @@
 /* Light mode: same alphas as the dark whites above, tinted with the light
  * panel's ink rgb(41, 40, 37) (the mockup's popup was only shown dark). */
 .dynamic-notch-light .dynamic-notch-qs-tile,
-.dynamic-notch-light .dynamic-notch-qs-slider,
-.dynamic-notch-light .dynamic-notch-qs-footer-button {
+.dynamic-notch-light .dynamic-notch-qs-slider {
     background-color: rgba(41, 40, 37, 0.043);
     border-color: rgba(41, 40, 37, 0.035);
+}
+
+/* Tile/footer greys and white-on-dark parts, re-inked for the light panel. */
+.dynamic-notch-light .dynamic-notch-qs-tile,
+.dynamic-notch-light .dynamic-notch-qs-footer-button,
+.dynamic-notch-light .dynamic-notch-qs-tile-subtitle,
+.dynamic-notch-light .dynamic-notch-qs-slider-value {
+    color: #5e5c58;
+}
+
+.dynamic-notch-light .dynamic-notch-qs-tile-on,
+.dynamic-notch-light .dynamic-notch-qs-hero,
+.dynamic-notch-light .dynamic-notch-qs-footer-button:hover {
+    color: rgb(41, 40, 37);
+}
+
+.dynamic-notch-light .dynamic-notch-qs-footer-button {
+    background-color: rgba(41, 40, 37, 0.055);
+}
+
+.dynamic-notch-light .dynamic-notch-qs-footer-button:hover {
+    background-color: rgba(41, 40, 37, 0.1);
+}
+
+.dynamic-notch-light .dynamic-notch-qs-footer-row {
+    border-top-color: rgba(41, 40, 37, 0.055);
+}
+
+.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-chip {
+    background-color: rgba(41, 40, 37, 0.067);
+}
+
+.dynamic-notch-light .dynamic-notch-qs-hero.dynamic-notch-qs-tile-on .dynamic-notch-qs-tile-chip {
+    color: #ffffff;
+}
+
+.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle,
+.dynamic-notch-light .dynamic-notch-qs-tile-chevron {
+    color: #5e5c58;
+}
+
+.dynamic-notch-light .dynamic-notch-qs-slider-bar {
+    background-color: rgba(41, 40, 37, 0.15);
+}
+
+.dynamic-notch-light .dynamic-notch-media-button:hover {
+    background-color: rgba(41, 40, 37, 0.08);
+}
+
+/* Inverse of the dark primary: ink-filled circle, light glyph. */
+.dynamic-notch-light .dynamic-notch-media-button-primary {
+    color: rgb(250, 249, 246);
+    background-color: rgb(41, 40, 37);
+}
+
+.dynamic-notch-light .dynamic-notch-media-button-primary:hover {
+    background-color: #000000;
 }
 
 .dynamic-notch-light .dynamic-notch-media-card {
@@ -249,7 +433,7 @@
 }
 
 .dynamic-notch-light .dynamic-notch-media-progress-track {
-    background-color: rgba(41, 40, 37, 0.2);
+    background-color: rgba(41, 40, 37, 0.14);
 }
 
 .dynamic-notch-light .dynamic-notch-media-progress-fill {
@@ -261,12 +445,6 @@
 .dynamic-notch-light .dynamic-notch-media-artist,
 .dynamic-notch-light .dynamic-notch-media-time,
 .dynamic-notch-light .dynamic-notch-notification-body,
-.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle,
-.dynamic-notch-light .dynamic-notch-media-art,
 .dynamic-notch-light .dynamic-notch-notification-icon {
     color: #5e5c58;
-}
-
-.dynamic-notch-light .dynamic-notch-media-art {
-    background-color: rgba(41, 40, 37, 0.067);
 }
