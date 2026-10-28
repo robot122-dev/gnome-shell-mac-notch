@@ -18,15 +18,33 @@
     font-family: Inter, Ubuntu Sans, Cantarell, sans-serif;
 }
 
+/* Idle pill (mockup `.island`): 43px, fully round, 0 17px padding, 11px
+ * between groups, 6px inside the status cluster, 7px inside the tray. */
 .dynamic-notch-idle-row {
-    spacing: 8px;
-    padding: 0 8px;
+    spacing: 11px;
+}
+
+.dynamic-notch-status-cluster {
+    spacing: 6px;
+}
+
+.dynamic-notch-tray-cluster {
+    spacing: 7px;
 }
 
 .dynamic-notch-pill {
-    height: 32px;
-    padding: 0 16px;
+    height: 41px; /* + the 1px border from Island.applyTheme = 43 */
+    padding: 0 17px;
     border-radius: 999px;
+}
+
+/* Expanded panel (mockup `.panel`): 430px wide (398 content + 15 padding +
+ * 1 border, border from Island.applyTheme), 12px under the media card. Width
+ * is a minimum, so a crowded toggle row still widens the panel. */
+.dynamic-notch-popup .popup-menu-content {
+    padding: 15px;
+    spacing: 12px;
+    min-width: 398px;
 }
 
 /* Dark-mode defaults for the media card and the volume/neutral-tile family
@@ -37,7 +55,9 @@
  * shortcut: no backdrop-filter/blur here -- St's CSS engine doesn't support
  * it; a real blur would need a Shell.BlurEffect applied programmatically,
  * out of scope for this color/shape-matching task. */
-.dynamic-notch-media-card {
+/* The notification card (not in the mockup) shares the player's surface. */
+.dynamic-notch-media-card,
+.dynamic-notch-notification-card {
     padding: 10px;
     spacing: 11px;
     border-radius: 16px;
@@ -50,8 +70,8 @@
  * start->end stops, drop shadow only. Same in light mode (it stands in for
  * cover art). */
 .dynamic-notch-media-art {
-    width: 41px;
-    height: 41px;
+    width: 42px;
+    height: 42px;
     border-radius: 11px;
     background-gradient-direction: vertical;
     background-gradient-start: rgb(67, 86, 110);
@@ -60,9 +80,9 @@
 }
 
 .dynamic-notch-media-art-orb {
-    width: 30px;
-    height: 30px;
-    border-radius: 15px;
+    width: 31px;
+    height: 31px;
+    border-radius: 16px;
     background-color: rgba(104, 172, 246, 0.42);
 }
 
@@ -73,8 +93,8 @@
 }
 
 /* Our own glyphs are Gio.FileIcons named *-symbolic.svg: St recolours them from
- * `color` only in symbolic style (inherited ink; accent "on" tiles only tint
- * the background, so the ink stays legible on them). */
+ * `color` because of that file name, in any icon style (inherited ink; accent
+ * "on" tiles only tint the background, so the ink stays legible on them). */
 .dynamic-notch-media-icon {
     -st-icon-style: symbolic;
     icon-size: 16px;
@@ -108,21 +128,16 @@
     background-color: rgb(217, 219, 222);
 }
 
-.dynamic-notch-media-time {
-    font-size: 0.75em;
-    font-weight: 400;
-    color: rgb(153, 157, 162);
-}
-
 .dynamic-notch-media-controls {
     spacing: 1px;
 }
 
-/* 26px round buttons (16px glyph + 5px padding); ink inherited from the
- * panel so light mode follows. */
+/* 27px round buttons around a 16px glyph; ink inherited from the panel so
+ * light mode follows. */
 .dynamic-notch-media-button {
-    padding: 5px;
-    border-radius: 13px;
+    width: 27px;
+    height: 27px;
+    border-radius: 14px;
 }
 
 .dynamic-notch-media-button:hover {
@@ -138,11 +153,6 @@
     background-color: #ffffff;
 }
 
-.dynamic-notch-notification-card {
-    padding: 12px;
-    spacing: 12px;
-    min-width: 220px;
-}
 
 .dynamic-notch-notification-icon {
     color: #cccccc;
@@ -160,14 +170,16 @@
     color: #b0b0b0;
 }
 
+/* Mockup row gaps are 10/11/9px (margins); St spaces evenly, so 10. */
 .dynamic-notch-qs-section {
-    spacing: 8px;
-    padding: 8px 12px 12px;
+    spacing: 10px;
 }
 
-.dynamic-notch-qs-hero-row,
-.dynamic-notch-qs-icon-row,
-.dynamic-notch-qs-menu-row {
+.dynamic-notch-qs-hero-row {
+    spacing: 10px;
+}
+
+.dynamic-notch-qs-icon-row {
     spacing: 8px;
 }
 
@@ -181,6 +193,11 @@
     color: rgb(184, 187, 192);
     background-color: rgba(255, 255, 255, 0.043);
     border: 1px solid rgba(255, 255, 255, 0.035);
+}
+
+.dynamic-notch-qs-tile:hover {
+    background-color: rgba(255, 255, 255, 0.075);
+    border-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Fallback only -- overridden inline the moment a theme callback lands
@@ -202,10 +219,19 @@
     -st-icon-style: symbolic;
 }
 
-/* Toggle tile (mockup `.toggle`): icon + state dot over the label. */
+/* Toggle tile (mockup `.toggle`): icon + state dot over the label; 76px wide,
+ * growing with a longer label (mockup `.wide` is 96) up to 120px, which fits
+ * the longest Russian power-profile value ("Производительный", 98px at this
+ * size, measured); anything longer ellipsizes rather than widening the row. */
 .dynamic-notch-qs-toggle-box {
-    spacing: 12px;
+    spacing: 13px;
     min-width: 54px;
+    max-width: 98px;
+    color: rgb(174, 177, 181); /* a shade under the menu tiles' grey */
+}
+
+.dynamic-notch-qs-tile-on .dynamic-notch-qs-toggle-box {
+    color: rgb(238, 245, 255);
 }
 
 /* Off dot; the halo fill is set inline from the accent, the "on" dot colour
@@ -239,6 +265,18 @@
     color: rgb(133, 137, 142);
 }
 
+/* Title over value in a menu tile (mockup `.bluetooth-card` 9/700 over 7/400). */
+.dynamic-notch-qs-tile-text .dynamic-notch-qs-tile-label {
+    font-size: 0.75em;
+    font-weight: 700;
+    color: rgb(225, 227, 229);
+}
+
+/* The menu tile beside the hero (mockup `.bluetooth-card`, 132px). */
+.dynamic-notch-qs-pair {
+    min-width: 110px;
+}
+
 .dynamic-notch-qs-hero {
     padding: 11px;
     min-height: 44px;
@@ -269,6 +307,7 @@
     font-size: 0.85em;
     font-weight: 700;
     letter-spacing: -0.15px;
+    color: rgb(248, 248, 248);
 }
 
 .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle {
@@ -334,8 +373,8 @@
 }
 
 .dynamic-notch-qs-footer-button {
-    width: 28px;
-    height: 28px;
+    width: 29px;
+    height: 29px;
     border-radius: 14px;
     color: rgb(165, 168, 172);
     background-color: rgba(255, 255, 255, 0.055);
@@ -347,18 +386,17 @@
 }
 
 .dynamic-notch-qs-footer-icon {
-    icon-size: 16px;
+    icon-size: 17px;
     -st-icon-style: symbolic;
 }
 
 .dynamic-notch-clock-label {
     font-weight: 600;
     letter-spacing: 0.13px;
-    padding: 0 4px;
 }
 
 .dynamic-notch-status-glyph {
-    icon-size: 16px;
+    icon-size: 15px;
     -st-icon-style: symbolic;
 }
 
@@ -366,6 +404,13 @@
  * colour icons stay colour; our own -symbolic.svg FileIcons still recolour. */
 .dynamic-notch-tray-icon {
     icon-size: 16px;
+}
+
+/* Language badge (mockup `.language`). */
+.dynamic-notch-keyboard-glyph {
+    padding: 3px 5px;
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.11);
 }
 
 .dynamic-notch-keyboard-glyph-label {
@@ -384,6 +429,7 @@
 
 /* Tile/footer greys and white-on-dark parts, re-inked for the light panel. */
 .dynamic-notch-light .dynamic-notch-qs-tile,
+.dynamic-notch-light .dynamic-notch-qs-toggle-box,
 .dynamic-notch-light .dynamic-notch-qs-footer-button,
 .dynamic-notch-light .dynamic-notch-qs-tile-subtitle,
 .dynamic-notch-light .dynamic-notch-qs-slider-value {
@@ -391,6 +437,7 @@
 }
 
 .dynamic-notch-light .dynamic-notch-qs-tile-on,
+.dynamic-notch-light .dynamic-notch-qs-tile-on .dynamic-notch-qs-toggle-box,
 .dynamic-notch-light .dynamic-notch-qs-hero,
 .dynamic-notch-light .dynamic-notch-qs-footer-button:hover {
     color: rgb(41, 40, 37);
@@ -398,6 +445,11 @@
 
 .dynamic-notch-light .dynamic-notch-qs-footer-button {
     background-color: rgba(41, 40, 37, 0.055);
+}
+
+.dynamic-notch-light .dynamic-notch-qs-tile:hover {
+    background-color: rgba(41, 40, 37, 0.075);
+    border-color: rgba(41, 40, 37, 0.1);
 }
 
 .dynamic-notch-light .dynamic-notch-qs-footer-button:hover {
@@ -416,6 +468,11 @@
     color: #ffffff;
 }
 
+.dynamic-notch-light .dynamic-notch-qs-tile-text .dynamic-notch-qs-tile-label,
+.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-label {
+    color: rgb(41, 40, 37);
+}
+
 .dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle,
 .dynamic-notch-light .dynamic-notch-qs-tile-chevron {
     color: #5e5c58;
@@ -427,6 +484,12 @@
 
 .dynamic-notch-light .dynamic-notch-qs-slider-bar {
     background-color: rgba(41, 40, 37, 0.15);
+}
+
+/* The mockup's light badge is accent-tinted; GNOME 46 has no accent setting,
+ * so a neutral ink tint. */
+.dynamic-notch-light .dynamic-notch-keyboard-glyph {
+    background-color: rgba(41, 40, 37, 0.08);
 }
 
 .dynamic-notch-light .dynamic-notch-media-button:hover {
@@ -443,7 +506,8 @@
     background-color: #000000;
 }
 
-.dynamic-notch-light .dynamic-notch-media-card {
+.dynamic-notch-light .dynamic-notch-media-card,
+.dynamic-notch-light .dynamic-notch-notification-card {
     background-color: rgba(41, 40, 37, 0.067);
     border-color: rgba(41, 40, 37, 0.055);
 }
@@ -459,7 +523,6 @@
 /* >= 5:1 on the light panel even over a black wallpaper (dark greys above
  * are ~2:1 there). */
 .dynamic-notch-light .dynamic-notch-media-artist,
-.dynamic-notch-light .dynamic-notch-media-time,
 .dynamic-notch-light .dynamic-notch-notification-body,
 .dynamic-notch-light .dynamic-notch-notification-icon {
     color: #5e5c58;

@@ -47,10 +47,10 @@ assertEqual(iconNameOf(undefined, undefined), null, 'iconNameOf(undefined, undef
 
 // bindMappedIcon on plain stubs: the source captures the sync callback that
 // connectObject would wire, the proxy is just the two properties it writes.
-let syncFn = null;
+let syncFn = null, connectArgs = null;
 const source = {
     icon_name: 'network-wired-symbolic', gicon: null,
-    connectObject(...args) { syncFn = args[1]; },
+    connectObject(...args) { connectArgs = args; syncFn = args[1]; },
 };
 const proxy = {icon_name: 'stale', gicon: new Gio.ThemedIcon({name: 'stale'})};
 const step = (iconName, gicon, want, label) => {
@@ -62,6 +62,12 @@ const step = (iconName, gicon, want, label) => {
 };
 bindMappedIcon(source, proxy);
 assertEqual(typeof syncFn, 'function', 'bindMappedIcon connects a sync callback');
+// Both notifications, the same callback, and the proxy as the lifetime object.
+assertEqual(connectArgs.length, 5, 'connectObject: two signals + lifetime object');
+assertEqual(connectArgs[0], 'notify::icon-name', 'connectObject: notify::icon-name');
+assertEqual(connectArgs[2], 'notify::gicon', 'connectObject: notify::gicon');
+assertEqual(connectArgs[3], syncFn, 'connectObject: same sync for gicon');
+assertEqual(connectArgs[4], proxy, 'connectObject: tied to the proxy');
 assertEqual(proxy.icon_name, null, 'initial sync: icon_name cleared');
 assertEqual(proxy.gicon === ourGicon('wired'), true, 'initial sync: mapped -> our gicon');
 step('totally-unknown-symbolic', null, {icon_name: 'totally-unknown-symbolic', gicon: null}, 'unmapped name');

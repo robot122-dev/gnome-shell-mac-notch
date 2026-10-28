@@ -19,12 +19,16 @@ adds a few of its own:
   tile forwards activation to the real Quick Settings item and mirrors its
   visual state one-way, so it can never desync from the real toggle no
   matter how it's clicked; a menu-backed tile (e.g. the network hero tile)
-  opens the **real** native flyout rather than reimplementing it. A footer
+  opens the **real** native flyout rather than reimplementing it. The first
+  two menu-backed tiles sit side by side under the media card; any further
+  ones (power profile, extra VPNs, …) are compact tiles in the toggle row
+  that show the item's current value (e.g. "Balanced") instead of its name.
+  A footer
   row of round Lock / Power / Settings buttons proxies GNOME's own items
   the same way (Power opens the real power-off/restart/log-out flyout).
 - **Media**: while any MPRIS player (Spotify, browsers, VLC, mpv, etc.) is
   playing, the island shows a "now playing" card — art placeholder, title,
-  artist, progress, and play/pause/previous/next controls that act on the
+  artist, a progress bar, and play/pause/previous/next controls that act on the
   real player.
 - **Notifications**: new notifications mirror into the island one at a
   time (~6s each, in order); clicking one runs its default action. Media
@@ -67,7 +71,8 @@ keyboard-layout badge, bold media title over a regular artist line. Inter is
 optional and not bundled: install it system-wide to get it, otherwise the
 next available font in the stack is used (Ubuntu Sans on Ubuntu). Sizes
 follow the Shell's text scaling. The mockup's uppercase micro-labels are not
-reproduced, because St ignores `text-transform`. St caches icon textures by
+reproduced, because St ignores `text-transform` (the keyboard-layout badge
+is upper-cased in code). St caches icon textures by
 file path, so an edited `icons/*.svg` only shows after a Shell restart.
 
 ## What's deferred
@@ -93,6 +98,7 @@ the CLI:
 
 ```bash
 glib-compile-schemas schemas/
+rm -f dynamic-notch@local.shell-extension.zip
 zip -r dynamic-notch@local.shell-extension.zip metadata.json extension.js prefs.js stylesheet.css lib icons/*.svg schemas/*.xml schemas/gschemas.compiled
 gnome-extensions install --force dynamic-notch@local.shell-extension.zip
 ```
@@ -181,7 +187,7 @@ testable live; this is noise, not a failure.
 
 - MPRIS players generally don't emit a property-change signal on every
   tick of playback position (only on play/pause/seek/track-change, per the
-  MPRIS spec) — the media card's progress bar/time only updates on those
+  MPRIS spec) — the media card's progress bar only updates on those
   events, so it can look frozen between them on a long-running track. This
   mirrors the data the system actually publishes rather than polling for
   it, per the "no polling" design decision.

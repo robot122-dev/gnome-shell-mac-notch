@@ -1,3 +1,4 @@
+import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -29,13 +30,30 @@ import {DEFAULT_MODULE_ORDER, mergeModuleOrder} from './lib/moduleLayout.js';
  */
 const MODULE_BUILDERS = {
     'clock': () => [buildClockLabel()],
-    'status-glyphs': () => buildCoreStatusGlyphs(),
+    'status-glyphs': () => [_cluster(buildCoreStatusGlyphs())],
     'keyboard': () => {
         const glyph = buildKeyboardGlyph();
         return glyph ? [glyph] : [];
     },
-    'tray': () => getExtraTrayIndicators().map(indicator => buildTrayIndicatorProxy(indicator)),
+    'tray': () => {
+        const proxies = getExtraTrayIndicators().map(indicator => buildTrayIndicatorProxy(indicator));
+        return proxies.length ? [_cluster(proxies, 'dynamic-notch-tray-cluster')] : [];
+    },
 };
+
+// Groups glyphs as the mockup does (tighter spacing inside a group than
+// between the idle row's groups).
+function _cluster(actors, styleClass = 'dynamic-notch-status-cluster') {
+    const box = new St.BoxLayout({style_class: styleClass, y_align: Clutter.ActorAlign.CENTER});
+    // Hidden while every glyph in it is, so it takes no spacing slot either.
+    const sync = () => (box.visible = actors.some(actor => actor.visible));
+    for (const actor of actors) {
+        box.add_child(actor);
+        actor.connect('notify::visible', sync);
+    }
+    sync();
+    return box;
+}
 
 /**
  * Builds the idle row shown on the collapsed pill, in the user-configured
