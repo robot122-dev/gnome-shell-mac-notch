@@ -114,3 +114,19 @@ Mockup values (dark):
 - [ ] **Step 3: Tiles.** Hero icon chip, menu-tile chevron, toggle state dot, footer buttons per the values above; light-mode via the `dynamic-notch-light` rules.
 - [ ] **Step 4: Footer summary** (conditional, see above).
 - [ ] **Step 5: Verify** (nested shell, dark and light, screenshots of idle row + expanded popup + media), run the unit suite, commit (`style: component geometry from the mockup`). 3x disable/enable: handler counts unchanged.
+
+---
+
+### Task 5: Mockup parity pass 2 (human partner: "make it super, decide as you see fit")
+
+Added after the final review, by the human partner's delegation of the two open product questions: remove the media time line (the mockup has none) and present the secondary menu toggles (power profile, VPN, …) the way the mockup does. Remaining differences are closed where St can express them.
+
+**Files:** `lib/notch.js` (media card), `lib/quickSettingsProxy.js` (`buildQuickSettingsSection`, `buildMenuToggleProxy` + a compact variant), `stylesheet.css`; tests only for any new pure helper.
+
+**Interfaces:** consumes `pickLayout`, `buildMenuToggleProxy`, the existing accent/light-mode plumbing; produces no new exports required.
+
+- [ ] **Step 1: Media card.** Remove the "1:50 / 4:00" time line (keep `formatTime` if still used elsewhere/tested). Make the 3px progress track fill the info column up to the transport buttons (mockup) instead of a fixed 180px; fill = fraction of the track's allocated width (same allocation-resync approach as the QS slider, no leaked `later`/signal sources; media cards are rebuilt per track update, so destroy-safety matters).
+- [ ] **Step 2: Compact secondary menu tiles.** The mockup shows the power-profile control as a compact toggle-sized tile in the toggle row ("Balanced": power glyph on top, the current value as the label, the on-dot top-right). Keep the hero + first menu tile pairing from the previous pass; render every OTHER menu-backed toggle (power profile, extra VPNs, …) as a compact tile in the toggle row: icon, the real item's `subtitle` (current value, e.g. "Производительный"/"Balanced") as the label falling back to `title` when there is no subtitle, on-dot bound to `checked`, still opening the real flyout in front of the popup (reuse `_bindRealFlyout`; no new connections on real objects without lifetime tying). Long Russian values must not clip or blow out the row (ellipsize / min-width).
+- [ ] **Step 3: Side-by-side parity audit.** Open the mockup (https://cold-sphere-54825312.figma.site/) and compare the nested-shell screenshot of the expanded popup (dark and light) region by region: spacing between rows (mockup gaps 8px), card paddings, panel padding 15, radii, row heights (toggle tiles 64-66, volume row 45, hero 66), media card height (~64), footer. Fix every remaining difference St can express; list the ones it cannot with the reason. Include the idle pill (clock, glyph spacing, badge) against the mockup's idle pill (43px tall, padding 0 17px, fully round).
+- [ ] **Step 4: Verify and commit.** Real screenshots dark + light (idle row, expanded popup with media, popup without media, long Russian strings), flyouts still open in front/next to the right tile, handler counts unchanged after 3 rebuilds and 3x disable/enable, unit suite; commit (`style: mockup parity pass 2 — media card, compact menu tiles, spacing`).
+- **HARD RULE for this task (a previous implementer violated it): do not create ANY synthetic input — no Clutter virtual devices (`create_virtual_device`), no xdotool, no XTest — in the nested shell; on this X11 host the nested shell shares the real display and such input hits the user's real windows. Exercise handlers via Eval (call the handler / emit the signal on our proxy), and check hit areas with `pick()`.**
