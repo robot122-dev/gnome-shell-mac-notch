@@ -1,7 +1,7 @@
 // tests/icons.test.js
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {mapIcon, iconNameOf, ICON_MAP} from '../lib/icons.js';
+import {mapIcon, iconNameOf, ICON_MAP, ourGicon, bindMappedIcon} from '../lib/icons.js';
 
 function assertEqual(actual, expected, label) {
     if (actual !== expected && JSON.stringify(actual) !== JSON.stringify(expected))
@@ -44,3 +44,30 @@ assertEqual(iconNameOf(null, new Gio.FileIcon({file: fileAt('../icons/dn-wifi-sy
     'iconNameOf FileIcon -> null');
 assertEqual(iconNameOf(null, null), null, 'iconNameOf(null, null)');
 assertEqual(iconNameOf(undefined, undefined), null, 'iconNameOf(undefined, undefined)');
+
+// bindMappedIcon on plain stubs: the source captures the sync callback that
+// connectObject would wire, the proxy is just the two properties it writes.
+let syncFn = null;
+const source = {
+    icon_name: 'network-wired-symbolic', gicon: null,
+    connectObject(...args) { syncFn = args[1]; },
+};
+const proxy = {icon_name: 'stale', gicon: new Gio.ThemedIcon({name: 'stale'})};
+const step = (iconName, gicon, want, label) => {
+    source.icon_name = iconName;
+    source.gicon = gicon;
+    syncFn();
+    assertEqual(proxy.icon_name, want.icon_name, `${label}: icon_name`);
+    assertEqual(proxy.gicon === want.gicon, true, `${label}: gicon`);
+};
+bindMappedIcon(source, proxy);
+assertEqual(typeof syncFn, 'function', 'bindMappedIcon connects a sync callback');
+assertEqual(proxy.icon_name, null, 'initial sync: icon_name cleared');
+assertEqual(proxy.gicon === ourGicon('wired'), true, 'initial sync: mapped -> our gicon');
+step('totally-unknown-symbolic', null, {icon_name: 'totally-unknown-symbolic', gicon: null}, 'unmapped name');
+const fileIcon = new Gio.FileIcon({file: fileAt('../icons/dn-wifi-symbolic.svg')});
+step(null, fileIcon, {icon_name: null, gicon: fileIcon}, 'unmapped FileIcon');
+step(null, null, {icon_name: null, gicon: null}, 'null/null');
+step(null, new Gio.ThemedIcon({name: 'bluetooth-active-symbolic'}), {icon_name: null, gicon: ourGicon('bluetooth')},
+    'mapped themed gicon');
+step('network-wireless-signal-good-symbolic', null, {icon_name: null, gicon: ourGicon('wifi-2')}, 'mapped name again');

@@ -165,6 +165,7 @@
     padding: 8px 12px 12px;
 }
 
+.dynamic-notch-qs-hero-row,
 .dynamic-notch-qs-icon-row,
 .dynamic-notch-qs-menu-row {
     spacing: 8px;
@@ -207,7 +208,8 @@
     min-width: 54px;
 }
 
-/* Off dot; the "on" colour and halo fill are set inline from the accent. */
+/* Off dot; the halo fill is set inline from the accent, the "on" dot colour
+ * below (GNOME 46's accent is always blue). */
 .dynamic-notch-qs-tile-halo {
     width: 11px;
     height: 11px;
@@ -221,8 +223,13 @@
     background-color: rgb(93, 98, 104);
 }
 
+.dynamic-notch-qs-tile-on .dynamic-notch-qs-tile-dot {
+    background-color: rgb(117, 179, 250);
+}
+
+/* Below the media artist line (0.75em), as in the mockup (8 < 9px). */
 .dynamic-notch-qs-tile-label {
-    font-size: 0.75em;
+    font-size: 0.7em;
     font-weight: 600;
 }
 
@@ -289,7 +296,6 @@
 
 .dynamic-notch-qs-slider-track {
     min-width: 160px;
-    height: 13px;
 }
 
 .dynamic-notch-qs-slider-bar,
@@ -356,6 +362,12 @@
     -st-icon-style: symbolic;
 }
 
+/* Tray proxies keep the requested style, like stock `.system-status-icon`:
+ * colour icons stay colour; our own -symbolic.svg FileIcons still recolour. */
+.dynamic-notch-tray-icon {
+    icon-size: 16px;
+}
+
 .dynamic-notch-keyboard-glyph-label {
     font-size: 0.7em;
     font-weight: 700;
@@ -407,6 +419,10 @@
 .dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle,
 .dynamic-notch-light .dynamic-notch-qs-tile-chevron {
     color: #5e5c58;
+}
+
+.dynamic-notch-light .dynamic-notch-qs-tile-on .dynamic-notch-qs-tile-dot {
+    background-color: rgb(53, 132, 228);
 }
 
 .dynamic-notch-light .dynamic-notch-qs-slider-bar {
