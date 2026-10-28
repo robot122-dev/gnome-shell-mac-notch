@@ -20,7 +20,7 @@ adds a few of its own:
   visual state one-way, so it can never desync from the real toggle no
   matter how it's clicked; a menu-backed tile (e.g. the network hero tile)
   opens the **real** native flyout rather than reimplementing it. A footer
-  row of round Settings / Lock / Power buttons proxies GNOME's own items
+  row of round Lock / Power / Settings buttons proxies GNOME's own items
   the same way (Power opens the real power-off/restart/log-out flyout).
 - **Media**: while any MPRIS player (Spotify, browsers, VLC, mpv, etc.) is
   playing, the island shows a "now playing" card — art placeholder, title,
@@ -67,7 +67,8 @@ keyboard-layout badge, bold media title over a regular artist line. Inter is
 optional and not bundled: install it system-wide to get it, otherwise the
 next available font in the stack is used (Ubuntu Sans on Ubuntu). Sizes
 follow the Shell's text scaling. The mockup's uppercase micro-labels are not
-reproduced, because St ignores `text-transform`.
+reproduced, because St ignores `text-transform`. St caches icon textures by
+file path, so an edited `icons/*.svg` only shows after a Shell restart.
 
 ## What's deferred
 
@@ -92,12 +93,12 @@ the CLI:
 
 ```bash
 glib-compile-schemas schemas/
-zip -r dynamic-notch@local.shell-extension.zip metadata.json extension.js prefs.js stylesheet.css lib schemas/*.xml schemas/gschemas.compiled
+zip -r dynamic-notch@local.shell-extension.zip metadata.json extension.js prefs.js stylesheet.css lib icons/*.svg schemas/*.xml schemas/gschemas.compiled
 gnome-extensions install --force dynamic-notch@local.shell-extension.zip
 ```
 
 (Equivalently, copy those same files — `metadata.json extension.js prefs.js
-stylesheet.css lib/ schemas/` with the compiled schema — into
+stylesheet.css lib/ icons/ schemas/` with the compiled schema — into
 `~/.local/share/gnome-shell/extensions/dynamic-notch@local/`.)
 
 **After installing, GNOME Shell needs to pick up the new extension once:**

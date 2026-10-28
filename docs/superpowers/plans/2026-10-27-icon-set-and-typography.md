@@ -4,7 +4,7 @@
 
 **Goal:** Draw every glyph the island shows with the human partner's own icon set (from their Figma mockup) and set the island's text in the mockup's typography, while all state and clicks still come from the real GNOME indicators.
 
-**Architecture:** Ship outlined `*-symbolic.svg` icons in `icons/`, registered in the Shell's icon theme search path on enable() and removed on disable(), so St recolours them from CSS `color` like system symbolic icons. A pure lookup module `lib/icons.js` maps real GNOME icon names to ours; proxies that mirror a real icon use one helper that substitutes our icon when mapped and otherwise passes the real icon through. Typography is CSS only.
+**Architecture:** Ship outlined `*-symbolic.svg` icons in `icons/`; icons are loaded as Gio.FileIcon on `icons/dn-<name>-symbolic.svg`; nothing is registered. St recolours them from CSS `color` like system symbolic icons. A pure lookup module `lib/icons.js` maps real GNOME icon names to ours; proxies that mirror a real icon use one helper that substitutes our icon when mapped and otherwise passes the real icon through. Typography is CSS only.
 
 **Tech Stack:** GJS ESM, St/Clutter (Shell 46.0), SVG, CSS; gjs unit tests for the pure module.
 
