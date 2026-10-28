@@ -87,3 +87,30 @@
 - [ ] **Step 2: Verify what St actually honours.** In the nested shell, check `font-family`, `font-size`, `font-weight`, `letter-spacing`, and `text-transform`; drop any property St ignores (note which in a one-line CSS comment) rather than leaving dead rules. Check the Ubuntu Sans fallback is what renders here.
 - [ ] **Step 3: Screenshots** (dark and light) of the idle row and the expanded popup; confirm no clipped text (the 8px labels with letter-spacing) and unchanged layout widths for long localized strings (Russian titles).
 - [ ] **Step 4: Update README, run the unit suite, commit** (`style: island typography from the mockup`).
+
+---
+
+### Task 4: Component geometry from the mockup (media card, slider, tiles, footer)
+
+Added mid-execution (ledger ruling): after Tasks 1-2 the icons are ours but several components still don't look like the mockup — media transport icons are huge (48px) with no round primary button, the volume slider renders as a white bar over a grey block (the QS slider reuses the media progress-bar classes; the 4px fill sits at the top of a vertically stretched track), tiles/hero lack the mockup's icon chip and state dot. Values below were read from the mockup's live DOM (computed styles) — use them verbatim; dark values shown, light-mode variants follow the existing `dynamic-notch-light` descendant-rule mechanism (same alpha magnitudes, ink `rgb(41,40,37)` instead of white, as already done for the other surfaces).
+
+**Files:**
+- Modify: `stylesheet.css`, `lib/notch.js` (media card structure), `lib/quickSettingsProxy.js` (slider, hero icon chip, tile state dot, footer buttons, optional "N new" summary), `lib/island.js` only if `applyTheme()` needs to expose the accent for the new accent-coloured parts
+- Test: screenshots; unit tests only for any new pure helper
+
+**Interfaces:** Consumes the accent already pushed by `Island.applyTheme()` → `setQsAccentRgb()`; produces no new exports required.
+
+Mockup values (dark):
+- Media card (`.player`): padding 10, gap 11, radius 16 (already done in Task 3 of the previous plan). Album art: 41x41, radius 11, background `linear-gradient(145deg, rgb(67,86,110), rgb(32,40,53) 60%, rgb(23,32,45))` (St supports only a two-stop linear gradient via `background-gradient-start/end/direction` — use start `rgb(67,86,110)` to end `rgb(23,32,45)`, vertical/horizontal as closest; note the limit), shadow `inset 0 1px 0 rgba(255,255,255,.15), 0 5px 12px rgba(0,0,0,.2)`; inside it a 30px circle `rgba(104,172,246,0.42)` holding our music/art glyph. Title 11px/700, artist 9px; progress track height 3, radius 9, `rgba(255,255,255,0.14)`, fill `rgb(217,219,222)`.
+- Transport: three 26x26 round buttons, gap 1, glyphs 16px, ink `rgb(248,248,248)`; the primary (play/pause) button is a filled circle `rgb(237,243,250)` with ink `rgb(11,15,20)` (hover `#fff`).
+- Volume row: height ~45, radius 14, padding 0 13, gap 9, background `rgba(255,255,255,0.043)`; speaker glyph 18px; slider track height 5, radius 10, filled part = accent, unfilled `rgba(255,255,255,0.15)`; thumb 13px circle, 2px accent border, fill `rgb(243,247,251)`, soft shadow; value label (e.g. "72") 9px, `rgb(149,153,157)`, right side.
+- Hero tile (`.wifi-hero`): height ~66, radius 16, padding 11, gap 10, accent tint 17% / border 23% (already); icon chip 35x35 radius 11, solid accent background, white glyph, shadow `0 5px 12px rgba(accent,.2)`; chevron `›` at the right edge for menu-backed tiles.
+- Neutral menu tile (`.bluetooth-card`): radius 15, padding 10, gap 8, ink `rgb(184,187,192)`.
+- Toggle tiles: radius 15, padding 10, height 64-66; "on" state dot top-right 5px circle `rgb(117,179,250)` (use a lighter tint of the accent) with 3px halo `rgba(accent,.13)`.
+- Footer (`.utilities`): 28px round buttons, background `rgba(255,255,255,0.055)`, ink `rgb(165,168,172)`, gap 7, padding-top 9; left side shows the notification summary (bell glyph + "N new", 9px, ink `rgb(127,132,138)`) — only if it can be driven from the real notification count without reimplementing anything (e.g. `Main.messageTray` sources' notification count via the already-connected mirror); if not cheaply possible, skip it and say so.
+
+- [ ] **Step 1: Media card.** Rebuild `_buildMediaCard`/`_buildMediaControls` in `lib/notch.js` to the mockup geometry (album chip, 26px round transport buttons with 16px glyphs, filled round primary button, 3px progress). Keep the media-art placeholder logic and the Notification card unchanged. Screenshot dark and light with a fake MPRIS player in the nested session (as earlier tasks did).
+- [ ] **Step 2: Slider.** Replace the QS slider's reuse of the media progress classes with its own structure: track (height 5, radius 10), accent fill, 13px thumb, optional value label. Keep the existing behaviour (drag writes `realItem.slider.value`, fill follows `notify::value` — leak-tied as now). Must not change the media progress bar. Screenshot: value 0, ~70, 100.
+- [ ] **Step 3: Tiles.** Hero icon chip, menu-tile chevron, toggle state dot, footer buttons per the values above; light-mode via the `dynamic-notch-light` rules.
+- [ ] **Step 4: Footer summary** (conditional, see above).
+- [ ] **Step 5: Verify** (nested shell, dark and light, screenshots of idle row + expanded popup + media), run the unit suite, commit (`style: component geometry from the mockup`). 3x disable/enable: handler counts unchanged.
