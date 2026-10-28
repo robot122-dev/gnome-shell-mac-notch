@@ -57,6 +57,17 @@ adds a few of its own:
 
 Targets GNOME Shell 46. UUID: `dynamic-notch@local`.
 
+## Appearance
+
+The island draws its glyphs with the icon set from the design mockup
+(`icons/dn-*-symbolic.svg`; real GNOME icons without a counterpart are shown
+as-is) and sets its text in the mockup's typography: font stack
+`Inter, Ubuntu Sans, Cantarell, sans-serif`, semi-bold clock, small bold
+keyboard-layout badge, bold media title over a regular artist line. Inter is
+optional and not bundled: install it system-wide to get it, otherwise the
+next available font in the stack is used (Ubuntu Sans on Ubuntu). Sizes
+follow the Shell's text scaling.
+
 ## What's deferred
 
 Explicitly out of scope for this build (see

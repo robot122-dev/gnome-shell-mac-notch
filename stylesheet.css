@@ -2,6 +2,22 @@
     border-radius: 14px;
 }
 
+/* Typography from the mockup (Inter), falling back to what the host has.
+ * The popup lives in Main.uiGroup, not under the island actor, so it carries
+ * its own class (Island adds it) and shares the family rule; everything below
+ * inherits it. Sizes are em of the Shell's 11pt base so text scaling still
+ * applies: mockup ratios (clock 13 : title 11 : artist 9 : label 8), floored
+ * for real-size legibility. Verified live in the nested shell: St honours
+ * font-family, font-size, font-weight (numeric) and letter-spacing, and
+ * ignores `text-transform` (the mockup's uppercase micro-labels are not
+ * reproduced). Family names are unquoted on purpose: St keeps only the last
+ * quoted name in a list and drops the rest, so a quoted fallback would
+ * silently defeat Inter. */
+.dynamic-notch-island,
+.dynamic-notch-popup {
+    font-family: Inter, Ubuntu Sans, Cantarell, sans-serif;
+}
+
 .dynamic-notch-idle-row {
     spacing: 8px;
     padding: 0 8px;
@@ -52,10 +68,13 @@
 }
 
 .dynamic-notch-media-title {
-    font-weight: bold;
+    font-size: 0.85em;
+    font-weight: 700;
 }
 
 .dynamic-notch-media-artist {
+    font-size: 0.75em;
+    font-weight: 400;
     color: #b0b0b0;
 }
 
@@ -72,7 +91,8 @@
 }
 
 .dynamic-notch-media-time {
-    font-size: 0.8em;
+    font-size: 0.75em;
+    font-weight: 400;
     color: #b0b0b0;
 }
 
@@ -96,10 +116,14 @@
 }
 
 .dynamic-notch-notification-title {
-    font-weight: bold;
+    font-size: 0.9em;
+    font-weight: 600;
+    letter-spacing: -0.15px;
 }
 
 .dynamic-notch-notification-body {
+    font-size: 0.8em;
+    font-weight: 400;
     color: #b0b0b0;
 }
 
@@ -142,9 +166,14 @@
     -st-icon-style: symbolic;
 }
 
-.dynamic-notch-qs-tile-label,
+.dynamic-notch-qs-tile-label {
+    font-size: 0.8em;
+    font-weight: 600;
+}
+
 .dynamic-notch-qs-tile-subtitle {
-    font-size: 0.85em;
+    font-size: 0.7em;
+    font-weight: 400;
 }
 
 .dynamic-notch-qs-hero {
@@ -152,8 +181,8 @@
 }
 
 .dynamic-notch-qs-hero .dynamic-notch-qs-tile-label {
-    font-weight: bold;
-    font-size: 1em;
+    font-size: 0.9em;
+    letter-spacing: -0.15px;
 }
 
 .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle {
@@ -189,7 +218,8 @@
 }
 
 .dynamic-notch-clock-label {
-    font-weight: bold;
+    font-weight: 600;
+    letter-spacing: 0.13px;
     padding: 0 4px;
 }
 
@@ -199,7 +229,9 @@
 }
 
 .dynamic-notch-keyboard-glyph-label {
-    font-size: 0.85em;
+    font-size: 0.7em;
+    font-weight: 700;
+    letter-spacing: 0.32px;
 }
 
 /* Light mode: same alphas as the dark whites above, tinted with the light
