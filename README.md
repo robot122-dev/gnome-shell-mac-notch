@@ -170,7 +170,7 @@ instead.
 
 ## Unit tests
 
-Pure logic (time/metadata formatting, accent-color mapping, module-order
+Pure logic (metadata formatting, accent-color mapping, module-order
 merging, the Shell-independent classifier/layout/role functions, no
 Shell/St/Clutter imports otherwise) has a `gjs` ES-module test suite:
 
