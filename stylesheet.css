@@ -31,6 +31,14 @@
 
 .dynamic-notch-media-art {
     color: #cccccc;
+    -st-icon-style: symbolic;
+}
+
+/* Our own glyphs are Gio.FileIcons named *-symbolic.svg: St recolours them from
+ * `color` only in symbolic style (inherited ink; accent "on" tiles only tint
+ * the background, so the ink stays legible on them). */
+.dynamic-notch-media-icon {
+    -st-icon-style: symbolic;
 }
 
 .dynamic-notch-media-info {
@@ -125,6 +133,7 @@
 
 .dynamic-notch-qs-tile-icon {
     icon-size: 20px;
+    -st-icon-style: symbolic;
 }
 
 .dynamic-notch-qs-tile-label,
@@ -180,6 +189,7 @@
 
 .dynamic-notch-status-glyph {
     icon-size: 16px;
+    -st-icon-style: symbolic;
 }
 
 .dynamic-notch-keyboard-glyph-label {
