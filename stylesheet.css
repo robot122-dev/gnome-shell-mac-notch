@@ -32,6 +32,10 @@
 .dynamic-notch-media-art {
     color: #cccccc;
     -st-icon-style: symbolic;
+    icon-size: 24px;
+    padding: 12px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.067);
 }
 
 /* Our own glyphs are Gio.FileIcons named *-symbolic.svg: St recolours them from
@@ -39,6 +43,7 @@
  * the background, so the ink stays legible on them). */
 .dynamic-notch-media-icon {
     -st-icon-style: symbolic;
+    icon-size: 16px;
 }
 
 .dynamic-notch-media-info {
@@ -76,7 +81,8 @@
 }
 
 .dynamic-notch-media-button {
-    padding: 4px;
+    padding: 6px;
+    border-radius: 999px;
 }
 
 .dynamic-notch-notification-card {
@@ -227,4 +233,8 @@
 .dynamic-notch-light .dynamic-notch-media-art,
 .dynamic-notch-light .dynamic-notch-notification-icon {
     color: #5e5c58;
+}
+
+.dynamic-notch-light .dynamic-notch-media-art {
+    background-color: rgba(41, 40, 37, 0.067);
 }
