@@ -1,19 +1,21 @@
 # Dynamic Notch
 
-Replaces the GNOME Shell top bar with a floating, Mac-notch-style **island**
-centered at the top of the screen. The stock panel (`Main.panel`) is hidden
-entirely while the extension is enabled; the island takes over its job and
-adds a few of its own:
+Replaces the GNOME Shell top bar with a compact **notch** attached to the
+top center of the screen. It stays visible when the active workspace has
+no visible application windows on the primary monitor. Over applications,
+rest the pointer briefly on the center of the top edge to reveal it. It
+retracts when the pointer moves away, leaving tabs and window controls
+accessible. In Activities, the notch and its chrome stay clear of search
+and window dragging. The notch does not reserve workspace.
+Use Ctrl+Alt+Tab and select Dynamic Notch to open it from the keyboard.
 
-- **Idle row**: the collapsed island shows a compact status strip — clock,
-  the real status-area glyphs (network, volume, battery, night light,
-  rfkill, …), the keyboard-layout indicator (when more than one input
-  source is configured), and any extra tray icons (AppIndicators, VPN
-  clients, etc.). Each glyph is a live, read-only proxy of the real GNOME
-  indicator, and the keyboard/tray glyphs are clickable, opening the real
-  indicator's own flyout.
-- **Quick Settings, proxied**: hovering or clicking the island opens a
-  popup containing a rebuilt Quick Settings section — simple toggles
+- **Preview**: the revealed notch shows the time and the current track or
+  notification. A single click opens the enlarged activity card and controls.
+- **Controls**: the panel shows quick settings, keyboard and tray menus,
+  live status icons, and TopHat data when available. The link at
+  the bottom opens GNOME's full Quick Settings. Super+S also opens it. Select
+  the clock or press Super+V to open GNOME's calendar and notification center.
+- **Quick Settings, proxied**: the panel includes simple toggles
   (dark style, airplane mode, …), the volume/brightness sliders, and
   menu-backed tiles (network, Bluetooth, power profile, …). Every proxy
   tile forwards activation to the real Quick Settings item and mirrors its
@@ -26,50 +28,30 @@ adds a few of its own:
   A footer
   row of round Lock / Power / Settings buttons proxies GNOME's own items
   the same way (Power opens the real power-off/restart/log-out flyout).
-- **Media**: while any MPRIS player (Spotify, browsers, VLC, mpv, etc.) is
-  playing, the island shows a "now playing" card — art placeholder, title,
-  artist, a progress bar, and play/pause/previous/next controls that act on the
-  real player.
-- **Notifications**: new notifications mirror into the island one at a
-  time (~6s each, in order); clicking one runs its default action. Media
-  always takes priority — a playing track is never pre-empted by a queued
-  notification.
-- **Theming**: the island reads the system's accent color and light/dark
-  style (`org.gnome.desktop.interface`'s `accent-color`/`color-scheme`)
-  live, and re-themes itself whenever either changes. On GNOME Shell 46
-  specifically, `accent-color` doesn't exist as a schema key yet (it
-  shipped in a later GNOME release) — the theme watcher detects this and
-  falls back to a fixed blue accent rather than crashing.
-- **Bounce-open animation**: opening the island's popup scales it in from
-  85% with an overshooting ease (`EASE_OUT_BACK`) while fading in
-  opacity; closing reverses with a quicker, non-overshooting ease. This
-  never touches the island's own permanent idle-row container, only the
-  popup content.
-- **Fullscreen behavior**: the island auto-hides whenever a window goes
-  fullscreen on its monitor, mirroring the stock panel's existing
-  behavior (via `Main.layoutManager`'s `trackFullscreen` chrome option).
+- **Media**: the panel shows a MPRIS player's title, artist, locally cached
+  cover art when supplied, playback position and transport controls. A player
+  that is playing takes precedence over a paused player.
+- **Notifications**: the preview shows recent notifications for about six
+  seconds, and the activity card can run their default action. GNOME shows
+  its usual banners while the notch is hidden or the current view is busy.
+- **Theming**: the notch keeps its dark surface and uses the system accent
+  color for selected controls. GNOME Shell 46 uses a blue accent fallback.
 - **Preferences**: an Adwaita preferences window
   (`gnome-extensions prefs dynamic-notch@local`) with three independent
-  toggles — Media, Notifications, and Suppress default banners (on by
-  default, since the island is the primary notification surface now —
-  turn it off to keep seeing the stock GNOME banners alongside it) — plus
-  an "Idle row layout"
-  group listing all four idle-row modules (Clock, Status icons, Keyboard
-  layout, Tray icons), each with up/down buttons to reorder it and a
-  switch to show/hide it. These settings apply live, without needing to
-  disable/re-enable the extension.
+  toggles — Media, Notifications, and Use the notch for banners when visible — plus
+  a "Status row layout" group for ordering or hiding Clock, Status icons,
+  Keyboard layout and Tray icons. Hiding Clock also removes it from the
+  preview. These settings apply live.
 
-Targets GNOME Shell 46. UUID: `dynamic-notch@local`.
+Supports GNOME Shell 46 and 50. UUID: `dynamic-notch@local`.
 
 ## Appearance
 
 The island draws its glyphs with the icon set from the design mockup
 (`icons/dn-*-symbolic.svg`; real GNOME icons without a counterpart are shown
-as-is) and sets its text in the mockup's typography: font stack
-`Inter, Ubuntu Sans, Cantarell, sans-serif`, semi-bold clock, small bold
-keyboard-layout badge, bold media title over a regular artist line. Inter is
-optional and not bundled: install it system-wide to get it, otherwise the
-next available font in the stack is used (Ubuntu Sans on Ubuntu). Sizes
+as-is). Its activity preview and card use the font stack
+`Adwaita Sans, Cantarell, sans-serif`, semi-bold clock, small bold
+keyboard-layout badge, bold media title over a regular artist line. Sizes
 follow the Shell's text scaling. The mockup's uppercase micro-labels are not
 reproduced, because St ignores `text-transform` (the keyboard-layout badge
 is upper-cased in code). St caches icon textures by
@@ -127,7 +109,41 @@ gnome-extensions disable dynamic-notch@local
 rm -rf ~/.local/share/gnome-shell/extensions/dynamic-notch@local
 ```
 
-## Development: run from source / test in a nested session
+## Development: test on GNOME Shell 50
+
+Build the extension zip using the install steps above, then pass it to
+GNOME Shell's test tool to install and enable it in an isolated compositor.
+The test tool keeps the session settings and extension files in a temporary
+directory. Create a `smoke-test.js` automation script:
+
+```js
+import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {sleep} from 'resource:///org/gnome/shell/ui/scripting.js';
+
+export const METRICS = {};
+
+export async function run() {
+    for (let attempt = 0; attempt < 50; attempt++) {
+        const extension = Main.extensionManager.lookup('dynamic-notch@local');
+        if (extension?.state === ExtensionState.ACTIVE && !Main.panel.visible)
+            return;
+        if (extension?.error)
+            throw new Error(extension.error);
+        await sleep(100);
+    }
+    throw new Error('Dynamic Notch did not replace the panel');
+}
+```
+
+Run the script with a virtual monitor in a separate D-Bus session:
+
+```bash
+dbus-run-session -- gnome-shell-test-tool --headless \
+    --extension "$PWD/dynamic-notch@local.shell-extension.zip" "$PWD/smoke-test.js"
+```
+
+## Development: run from source on GNOME Shell 46
 
 For iterating on the source without touching your real session, symlink
 the repo and test inside a nested GNOME Shell (never your live session).
@@ -198,10 +214,8 @@ testable live; this is noise, not a failure.
   rebuilt (once per burst) whenever any real item's visibility changes or
   an item is added/removed — which also makes hot-plugged hardware appear.
   A rebuild closes a real flyout that was open from one of the old tiles.
-- The idle row's tray-icon glyphs are built once, from a snapshot of the
-  real status area taken at `enable()` time. An indicator that registers
-  later — for example from a third-party extension that itself loads after
-  this one — won't appear until the next disable/enable cycle.
+- The status row refreshes from GNOME's real tray indicators each time the
+  panel opens.
 - `suppress-banners` can't catch a notification *update* that reuses the
   same id (apps that reissue a progress/count notification with the same
   `replaces-id`, e.g. a download tracker). GNOME's own message tray resets

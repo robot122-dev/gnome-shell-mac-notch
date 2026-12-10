@@ -1,27 +1,78 @@
-.dynamic-notch-island {
-    border-radius: 14px;
-}
-
-/* Typography from the mockup (Inter), falling back to what the host has.
- * The popup lives in Main.uiGroup, not under the island actor, so it carries
- * its own class (Island adds it) and shares the family rule; everything below
- * inherits it. Sizes are em of the Shell's 11pt base so text scaling still
- * applies: mockup ratios (clock 13 : title 11 : artist 9 : label 8), floored
- * at ~10px (0.7em) for real-size legibility. Verified live in the nested shell: St honours
- * font-family, font-size, font-weight (numeric) and letter-spacing, and
- * ignores `text-transform` (the mockup's uppercase micro-labels are not
- * reproduced). Family names are unquoted on purpose: St keeps only the last
- * quoted name in a list and drops the rest, so a quoted fallback would
- * silently defeat Inter. */
 .dynamic-notch-island,
 .dynamic-notch-popup {
-    font-family: Inter, Ubuntu Sans, Cantarell, sans-serif;
+    color: #f3f4f6;
 }
 
-/* Idle pill (mockup `.island`): 43px, fully round, 0 17px padding, 11px
- * between groups, 6px inside the status cluster, 7px inside the tray. */
-.dynamic-notch-idle-row {
-    spacing: 11px;
+.dynamic-notch-preview,
+.dynamic-notch-calendar-button,
+.dynamic-notch-media-card,
+.dynamic-notch-notification-card {
+    font-family: Adwaita Sans, Cantarell, sans-serif;
+    font-size: 1.08em;
+}
+
+.dynamic-notch-trigger {
+    background-color: #101115;
+    border-radius: 0 0 23px 23px;
+}
+
+.dynamic-notch-trigger:focus {
+    box-shadow: inset 0 -2px 0 rgba(157, 195, 255, 0.8);
+}
+
+.dynamic-notch-grip {
+    width: 27px;
+    height: 3px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.dynamic-notch-preview {
+    spacing: 9px;
+    margin: 0 15px;
+}
+
+.dynamic-notch-preview-label {
+    max-width: 174px;
+    color: #d5d8df;
+    font-size: 0.96em;
+}
+
+.dynamic-notch-popup {
+    margin: 0;
+    padding: 0;
+    -boxpointer-gap: 0px;
+    -arrow-rise: 0px;
+    -arrow-base: 0px;
+    -arrow-border-width: 0px;
+    -arrow-background-color: transparent;
+}
+
+.dynamic-notch-popup .popup-menu-content {
+    min-width: 350px;
+    padding: 13px 16px 16px;
+    spacing: 12px;
+    background-color: #15161b;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-top-width: 0;
+    border-radius: 9px 9px 28px 28px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.3);
+}
+
+.dynamic-notch-header {
+    spacing: 7px;
+    padding: 0 2px;
+}
+
+.dynamic-notch-calendar-button {
+    padding: 3px 7px;
+    border-radius: 10px;
+    font-size: 1.15em;
+}
+
+.dynamic-notch-idle-row,
+.dynamic-notch-body {
+    spacing: 10px;
 }
 
 .dynamic-notch-status-cluster {
@@ -32,64 +83,81 @@
     spacing: 7px;
 }
 
-.dynamic-notch-pill {
-    height: 41px; /* + the 1px border from Island.applyTheme = 43 */
-    padding: 0 17px;
-    border-radius: 999px;
+.dynamic-notch-panel-button {
+    width: 33px;
+    height: 33px;
+    color: #d6dae3;
+    border-radius: 17px;
+    background-color: #24262e;
 }
 
-/* Expanded panel (mockup `.panel`): 430px wide (398 content + 15 padding +
- * 1 border, border from Island.applyTheme), 12px under the media card. Width
- * is a minimum, so a crowded toggle row still widens the panel. */
-.dynamic-notch-popup .popup-menu-content {
-    padding: 15px;
-    spacing: 12px;
-    min-width: 398px;
+.dynamic-notch-panel-button:hover,
+.dynamic-notch-panel-button:focus,
+.dynamic-notch-calendar-button:hover,
+.dynamic-notch-calendar-button:focus {
+    color: #ffffff;
+    background-color: #333741;
 }
 
-/* Dark-mode defaults for the media card and the volume/neutral-tile family
- * below -- the approved mockup's own computed CSS, read via devtools (not
- * estimated). Light-mode equivalents are the `.dynamic-notch-light` rules at
- * the end of this file (class toggled on the popup box by Island.applyTheme(),
- * so a live theme flip restyles everything already built).
- * shortcut: no backdrop-filter/blur here -- St's CSS engine doesn't support
- * it; a real blur would need a Shell.BlurEffect applied programmatically,
- * out of scope for this color/shape-matching task. */
-/* The notification card (not in the mockup) shares the player's surface. */
+.dynamic-notch-native-controls {
+    color: #e3e7f1;
+    padding: 7px 11px;
+    border-radius: 12px;
+    background-color: #252832;
+}
+
+.dynamic-notch-native-controls:hover,
+.dynamic-notch-native-controls:focus {
+    background-color: #333741;
+}
+
+.dynamic-notch-system-card {
+    spacing: 8px;
+}
+
+.dynamic-notch-metric {
+    spacing: 9px;
+    padding: 8px 12px;
+    border-radius: 13px;
+    background-color: #181a20;
+    font-size: 0.85em;
+}
+
+.dynamic-notch-metric-label {
+    color: #aeb4bf;
+}
+
+.dynamic-notch-metric-value {
+    font-weight: 700;
+}
+
 .dynamic-notch-media-card,
 .dynamic-notch-notification-card {
-    padding: 10px;
-    spacing: 11px;
-    border-radius: 16px;
-    background-color: rgba(255, 255, 255, 0.067);
-    border: 1px solid rgba(255, 255, 255, 0.055);
+    padding: 11px;
+    spacing: 12px;
+    border-radius: 19px;
+    background-color: #24252e;
+    border: 1px solid rgba(255, 255, 255, 0.065);
 }
 
-/* Album chip. Mockup: 145deg three-stop gradient plus an inset highlight and
- * a drop shadow; St does two-stop gradients and one shadow, so: vertical
- * start->end stops, drop shadow only. Same in light mode (it stands in for
- * cover art). */
+/* The gradient also gives the music glyph a background when art is missing. */
 .dynamic-notch-media-art {
-    width: 42px;
-    height: 42px;
-    border-radius: 11px;
+    width: 52px;
+    height: 52px;
+    border-radius: 13px;
     background-gradient-direction: vertical;
     background-gradient-start: rgb(67, 86, 110);
     background-gradient-end: rgb(23, 32, 45);
     box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
 }
 
-.dynamic-notch-media-art-orb {
-    width: 31px;
-    height: 31px;
-    border-radius: 16px;
-    background-color: rgba(104, 172, 246, 0.42);
+.dynamic-notch-cover {
+    -st-icon-style: requested;
 }
 
 .dynamic-notch-media-art-icon {
     color: rgb(231, 238, 248);
     -st-icon-style: symbolic;
-    icon-size: 14px;
 }
 
 /* Our own glyphs are Gio.FileIcons named *-symbolic.svg: St recolours them from
@@ -101,19 +169,21 @@
 }
 
 .dynamic-notch-media-info {
-    spacing: 4px;
-    min-width: 180px;
+    spacing: 5px;
+    min-width: 145px;
 }
 
 .dynamic-notch-media-title {
-    font-size: 0.85em;
+    max-width: 215px;
+    font-size: 1.05em;
     font-weight: 700;
 }
 
 .dynamic-notch-media-artist {
-    font-size: 0.75em;
+    max-width: 215px;
+    font-size: 0.88em;
     font-weight: 400;
-    color: rgb(153, 157, 162);
+    color: #bdc1cd;
 }
 
 .dynamic-notch-media-progress-track {
@@ -129,18 +199,17 @@
 }
 
 .dynamic-notch-media-controls {
-    spacing: 1px;
+    spacing: 3px;
 }
 
-/* 27px round buttons around a 16px glyph; ink inherited from the panel so
- * light mode follows. */
 .dynamic-notch-media-button {
-    width: 27px;
-    height: 27px;
-    border-radius: 14px;
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
 }
 
-.dynamic-notch-media-button:hover {
+.dynamic-notch-media-button:hover,
+.dynamic-notch-media-button:focus {
     background-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -149,7 +218,8 @@
     background-color: rgb(237, 243, 250);
 }
 
-.dynamic-notch-media-button-primary:hover {
+.dynamic-notch-media-button-primary:hover,
+.dynamic-notch-media-button-primary:focus {
     background-color: #ffffff;
 }
 
@@ -158,13 +228,13 @@
 }
 
 .dynamic-notch-notification-title {
-    font-size: 0.9em;
+    font-size: 1.05em;
     font-weight: 600;
     letter-spacing: -0.15px;
 }
 
 .dynamic-notch-notification-body {
-    font-size: 0.8em;
+    font-size: 0.93em;
     font-weight: 400;
     color: #b0b0b0;
 }
@@ -416,113 +486,4 @@
     font-size: 0.7em;
     font-weight: 700;
     letter-spacing: 0.32px;
-}
-
-/* Light mode: same alphas as the dark whites above, tinted with the light
- * panel's ink rgb(41, 40, 37) (the mockup's popup was only shown dark). */
-.dynamic-notch-light .dynamic-notch-qs-tile,
-.dynamic-notch-light .dynamic-notch-qs-slider {
-    background-color: rgba(41, 40, 37, 0.043);
-    border-color: rgba(41, 40, 37, 0.035);
-}
-
-/* Tile/footer greys and white-on-dark parts, re-inked for the light panel. */
-.dynamic-notch-light .dynamic-notch-qs-tile,
-.dynamic-notch-light .dynamic-notch-qs-toggle-box,
-.dynamic-notch-light .dynamic-notch-qs-footer-button,
-.dynamic-notch-light .dynamic-notch-qs-tile-subtitle,
-.dynamic-notch-light .dynamic-notch-qs-slider-value {
-    color: #5e5c58;
-}
-
-.dynamic-notch-light .dynamic-notch-qs-tile-on,
-.dynamic-notch-light .dynamic-notch-qs-tile-on .dynamic-notch-qs-toggle-box,
-.dynamic-notch-light .dynamic-notch-qs-hero,
-.dynamic-notch-light .dynamic-notch-qs-footer-button:hover {
-    color: rgb(41, 40, 37);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-footer-button {
-    background-color: rgba(41, 40, 37, 0.055);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-tile:hover {
-    background-color: rgba(41, 40, 37, 0.075);
-    border-color: rgba(41, 40, 37, 0.1);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-footer-button:hover {
-    background-color: rgba(41, 40, 37, 0.1);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-footer-row {
-    border-top-color: rgba(41, 40, 37, 0.055);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-chip {
-    background-color: rgba(41, 40, 37, 0.067);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-hero.dynamic-notch-qs-tile-on .dynamic-notch-qs-tile-chip {
-    color: #ffffff;
-}
-
-.dynamic-notch-light .dynamic-notch-qs-tile-text .dynamic-notch-qs-tile-label,
-.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-label {
-    color: rgb(41, 40, 37);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-hero .dynamic-notch-qs-tile-subtitle,
-.dynamic-notch-light .dynamic-notch-qs-tile-chevron {
-    color: #5e5c58;
-}
-
-.dynamic-notch-light .dynamic-notch-qs-tile-on .dynamic-notch-qs-tile-dot {
-    background-color: rgb(53, 132, 228);
-}
-
-.dynamic-notch-light .dynamic-notch-qs-slider-bar {
-    background-color: rgba(41, 40, 37, 0.15);
-}
-
-/* The mockup's light badge is accent-tinted; GNOME 46 has no accent setting,
- * so a neutral ink tint. */
-.dynamic-notch-light .dynamic-notch-keyboard-glyph {
-    background-color: rgba(41, 40, 37, 0.08);
-}
-
-.dynamic-notch-light .dynamic-notch-media-button:hover {
-    background-color: rgba(41, 40, 37, 0.08);
-}
-
-/* Inverse of the dark primary: ink-filled circle, light glyph. */
-.dynamic-notch-light .dynamic-notch-media-button-primary {
-    color: rgb(250, 249, 246);
-    background-color: rgb(41, 40, 37);
-}
-
-.dynamic-notch-light .dynamic-notch-media-button-primary:hover {
-    background-color: #000000;
-}
-
-.dynamic-notch-light .dynamic-notch-media-card,
-.dynamic-notch-light .dynamic-notch-notification-card {
-    background-color: rgba(41, 40, 37, 0.067);
-    border-color: rgba(41, 40, 37, 0.055);
-}
-
-.dynamic-notch-light .dynamic-notch-media-progress-track {
-    background-color: rgba(41, 40, 37, 0.14);
-}
-
-.dynamic-notch-light .dynamic-notch-media-progress-fill {
-    background-color: rgb(41, 40, 37);
-}
-
-/* >= 5:1 on the light panel even over a black wallpaper (dark greys above
- * are ~2:1 there). */
-.dynamic-notch-light .dynamic-notch-media-artist,
-.dynamic-notch-light .dynamic-notch-notification-body,
-.dynamic-notch-light .dynamic-notch-notification-icon {
-    color: #5e5c58;
 }
