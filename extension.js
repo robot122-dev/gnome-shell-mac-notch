@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -11,7 +12,7 @@ import {Island} from './lib/island.js';
 import {Notch} from './lib/notch.js';
 import {buildQuickSettingsSection, resetMenuToggleAncestor} from './lib/quickSettingsProxy.js';
 import {
-    buildClockLabel, buildCoreStatusGlyphs, buildKeyboardGlyph, buildTrayIndicatorProxy,
+    buildClockLabel, buildCoreStatusGlyphs, buildKeyboardGlyph, buildTopHatUsage, buildTrayIndicatorProxy,
     getExtraTrayIndicators,
 } from './lib/panelIndicatorProxy.js';
 import {ThemeWatcher} from './lib/theme.js';
@@ -26,17 +27,27 @@ import {DEFAULT_MODULE_ORDER, mergeModuleOrder} from './lib/moduleLayout.js';
  * one proxy per getExtraTrayIndicators() entry) — 'clock'/'keyboard' are
  * wrapped in a single-element array for a uniform shape. 'keyboard' returns
  * none when buildKeyboardGlyph() is null (only one input source configured).
- * @type {Object<string, () => Clutter.Actor[]>}
+ * @type {Object<string, (excludedTrayRoles: string[], translate: function) => Clutter.Actor[]>}
  */
 const MODULE_BUILDERS = {
-    'clock': () => [buildClockLabel()],
+    'clock': (_excludedRoles, translate) => {
+        const button = new St.Button({
+            style_class: 'dynamic-notch-calendar-button',
+            accessible_name: translate('Open calendar and notifications'),
+            child: buildClockLabel(),
+            can_focus: true,
+            track_hover: true,
+        });
+        button.connect('clicked', () => Main.panel.toggleCalendar());
+        return [button];
+    },
     'status-glyphs': () => [_cluster(buildCoreStatusGlyphs())],
     'keyboard': () => {
         const glyph = buildKeyboardGlyph();
         return glyph ? [glyph] : [];
     },
-    'tray': () => {
-        const proxies = getExtraTrayIndicators().map(indicator => buildTrayIndicatorProxy(indicator));
+    'tray': excludedRoles => {
+        const proxies = getExtraTrayIndicators(excludedRoles).map(indicator => buildTrayIndicatorProxy(indicator));
         return proxies.length ? [_cluster(proxies, 'dynamic-notch-tray-cluster')] : [];
     },
 };
@@ -56,16 +67,18 @@ function _cluster(actors, styleClass = 'dynamic-notch-status-cluster') {
 }
 
 /**
- * Builds the idle row shown on the collapsed pill, in the user-configured
+ * Builds the status row shown in the open notch, in the user-configured
  * order (`module-order`, reconciled against DEFAULT_MODULE_ORDER via
  * mergeModuleOrder so a new module always shows up even against an old/short
  * saved array) and skipping modules the user hid (`hidden-modules`). Any
  * module id with no builder in MODULE_BUILDERS is skipped defensively, same
  * spirit as the keyboard-glyph null-skip case.
  * @param {Gio.Settings} settings
+ * @param {string[]} excludedTrayRoles
+ * @param {function} translate
  * @returns {St.BoxLayout}
  */
-function buildIdleRow(settings) {
+function buildStatusRow(settings, excludedTrayRoles, translate) {
     const row = new St.BoxLayout({style_class: 'dynamic-notch-idle-row'});
     const order = mergeModuleOrder(settings.get_strv('module-order'), DEFAULT_MODULE_ORDER);
     const hidden = settings.get_strv('hidden-modules');
@@ -75,7 +88,7 @@ function buildIdleRow(settings) {
         const builder = MODULE_BUILDERS[id];
         if (!builder)
             continue;
-        for (const actor of builder())
+        for (const actor of builder(excludedTrayRoles, translate))
             row.add_child(actor);
     }
     return row;
@@ -94,26 +107,29 @@ export default class DynamicNotchExtension extends Extension {
         this._notificationMirror = null;
         this._notificationAddedId = null;
         this._notificationIdleIds = new Set();
+        this._panelBoxOpacity = null;
 
-        this._island = new Island(settings);
+        const translate = text => this.gettext(text);
+        this._island = new Island(() => this._syncStatusContent(), translate);
         // Anything below throwing would abort enable() without GNOME ever
         // calling disable(): undo what was built so far, then rethrow.
         try {
             // Before the first build: its constructor synchronously pushes the
             // real accent into applyTheme(), which the "on" tile style reads.
             this._themeWatcher = new ThemeWatcher(
-                (hex, isDark) => this._island.applyTheme(hex, isDark));
+                hex => this._island.applyTheme(hex));
             this._island.setQuickSettingsContent(this._buildQuickSettings());
-            this._island.setIdleContent(buildIdleRow(settings));
-            this._notch = new Notch(this._island, settings);
+            this._syncStatusContent();
+            this._notch = new Notch(this._island);
 
             this._settingsChangedIds = [
-                settings.connect('changed::media-enabled', () => this._syncMedia()),
+                settings.connect('changed::media-enabled', () => {
+                    this._syncMedia();
+                    this._syncStatusContent();
+                }),
                 settings.connect('changed::notifications-enabled', () => this._syncNotifications()),
-                settings.connect('changed::suppress-banners', () =>
-                    this._notificationMirror?.setSuppressBanners(settings.get_boolean('suppress-banners'))),
-                settings.connect('changed::module-order', () => this._island.setIdleContent(buildIdleRow(settings))),
-                settings.connect('changed::hidden-modules', () => this._island.setIdleContent(buildIdleRow(settings))),
+                settings.connect('changed::module-order', () => this._syncStatusContent()),
+                settings.connect('changed::hidden-modules', () => this._syncStatusContent()),
             ];
         } catch (e) {
             this._teardown();
@@ -131,6 +147,13 @@ export default class DynamicNotchExtension extends Extension {
         // can throw has already succeeded (Finding C2) -- any of them
         // throwing with this first, as it used to be, would leave the user
         // with no panel and a half-enabled extension.
+        // Blur my Shell puts a full-monitor backdrop beside Main.panel.
+        // Opacity hides its paint, but Overview DND still picks it with
+        // PickMode.ALL. Hide the wrapper from picking for the same lifetime.
+        const panelBox = Main.layoutManager.panelBox;
+        this._panelBoxOpacity = panelBox.opacity;
+        panelBox.opacity = 0;
+        Shell.util_set_hidden_from_pick(panelBox, true);
         Main.panel.hide();
     }
 
@@ -166,8 +189,29 @@ export default class DynamicNotchExtension extends Extension {
         // notify::visible / grid listeners on the real objects.
         this._island.destroy();
         this._island = null;
-        Main.panel.show();
+        if (this._panelBoxOpacity !== null) {
+            const panelBox = Main.layoutManager.panelBox;
+            Shell.util_set_hidden_from_pick(panelBox, false);
+            panelBox.opacity = this._panelBoxOpacity;
+            this._panelBoxOpacity = null;
+            Main.panel.show();
+        }
         this._settings = null;
+    }
+
+    _syncStatusContent() {
+        const hiddenModules = this._settings.get_strv('hidden-modules');
+        const showClock = !hiddenModules.includes('clock');
+        const clock = showClock ? buildClockLabel({timeOnly: true}) : null;
+        const translate = text => this.gettext(text);
+        const usage = hiddenModules.includes('tray') ? null : buildTopHatUsage(translate);
+        const excludedRoles = [];
+        if (usage)
+            excludedRoles.push('TopHat');
+        if (this._settings.get_boolean('media-enabled'))
+            excludedRoles.push('media-controls');
+        this._island.setStatusContent(buildStatusRow(this._settings, excludedRoles, translate), clock);
+        this._island.setIndicatorContent(usage);
     }
 
     _buildQuickSettings() {
@@ -228,7 +272,8 @@ export default class DynamicNotchExtension extends Extension {
     }
 
     _createNotifications() {
-        this._notificationMirror = new NotificationMirror(this._settings.get_boolean('suppress-banners'));
+        this._notificationMirror = new NotificationMirror(() =>
+            this._settings.get_boolean('suppress-banners') && this._notch.canPresentNotification);
         this._notificationAddedId = this._notificationMirror.connect('notification-added',
             (mirror, notification) => {
                 const id = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {

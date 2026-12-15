@@ -21,7 +21,7 @@ export default class DynamicNotchPreferences extends ExtensionPreferences {
         const rows = [
             ['media-enabled', 'Media'],
             ['notifications-enabled', 'Notifications'],
-            ['suppress-banners', 'Suppress default banners'],
+            ['suppress-banners', 'Use the notch for banners when visible'],
         ];
 
         for (const [key, title] of rows) {
@@ -32,7 +32,7 @@ export default class DynamicNotchPreferences extends ExtensionPreferences {
 
         page.add(group);
 
-        const layoutGroup = new Adw.PreferencesGroup({title: 'Idle row layout'});
+        const layoutGroup = new Adw.PreferencesGroup({title: 'Status row layout'});
         this._buildLayoutRows(settings, layoutGroup);
         page.add(layoutGroup);
 
