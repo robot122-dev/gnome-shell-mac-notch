@@ -1,12 +1,13 @@
 # Dynamic Notch
 
 Replaces the GNOME Shell top bar with a compact **notch** attached to the
-top center of the screen. It stays visible when the active workspace has
-no visible application windows on the primary monitor. Over applications,
-rest the pointer briefly on the center of the top edge to reveal it. It
-retracts when the pointer moves away, leaving tabs and window controls
-accessible. In Activities, the notch and its chrome stay clear of search
-and window dragging. The notch does not reserve workspace.
+top center of the screen. A slim handle stays visible when the active
+workspace has no visible application windows on the primary monitor.
+Hover over the handle to expand the preview. Over applications, rest the
+pointer briefly on the center of the top edge to reveal it. It retracts
+when the pointer moves away, leaving tabs and window controls accessible.
+In Activities, the notch and its chrome stay clear of search and window
+dragging. The notch does not reserve workspace.
 Use Ctrl+Alt+Tab and select Dynamic Notch to open it from the keyboard.
 
 - **Preview**: the revealed notch shows the time and the current track or
